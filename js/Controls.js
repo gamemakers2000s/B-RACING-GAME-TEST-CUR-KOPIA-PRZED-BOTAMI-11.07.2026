@@ -1,10 +1,18 @@
+import { createEmptyInput, normalizedToLegacy, legacyToNormalized, clampNormalizedInput } from './core/InputFormat.js';
+
 export class Controls {
 
-	constructor() {
+	constructor( options = {} ) {
 
 		this.keys = {};
 		this.x = 0;
 		this.z = 0;
+		this.skipTouchUI = Boolean( options.skipTouchUI );
+
+		/** @type {import('./core/InputFormat.js').NormalizedInput | null} */
+		this._testInput = null;
+		this._normalizedInput = createEmptyInput( 'none' );
+		this._lastLegacy = { x: 0, z: 0, touchActive: false };
 
 		// Touch state
 		this.touchActive = false;
@@ -17,8 +25,29 @@ export class Controls {
 		window.addEventListener( 'keydown', ( e ) => this.keys[ e.code ] = true );
 		window.addEventListener( 'keyup', ( e ) => this.keys[ e.code ] = false );
 
-		this.setupTouchUI();
+		if ( ! this.skipTouchUI ) {
+			this.setupTouchUI();
+		}
 
+	}
+
+	/**
+	 * @param {import('./core/InputFormat.js').NormalizedInput} input
+	 */
+	setTestInput( input ) {
+		this._testInput = clampNormalizedInput( input );
+	}
+
+	clearTestInput() {
+		this._testInput = null;
+	}
+
+	getNormalizedInput() {
+		return { ...this._normalizedInput };
+	}
+
+	getLastLegacyInput() {
+		return { ...this._lastLegacy };
 	}
 
 	setupTouchUI() {
@@ -107,6 +136,17 @@ export class Controls {
 
 	update() {
 
+		if ( this._testInput ) {
+
+			const legacy = normalizedToLegacy( this._testInput );
+			this.x = legacy.x;
+			this.z = legacy.z;
+			this._lastLegacy = legacy;
+			this._normalizedInput = { ...this._testInput };
+			return legacy;
+
+		}
+
 		let x = 0, z = 0;
 
 		// Keyboard
@@ -156,7 +196,10 @@ export class Controls {
 		this.x = x;
 		this.z = z;
 
-		return { x, z, touchActive: this.touchActive };
+		const legacy = { x, z, touchActive: this.touchActive };
+		this._lastLegacy = legacy;
+		this._normalizedInput = legacyToNormalized( legacy, this.touchActive ? 'touch' : 'keyboard' );
+		return legacy;
 
 	}
 

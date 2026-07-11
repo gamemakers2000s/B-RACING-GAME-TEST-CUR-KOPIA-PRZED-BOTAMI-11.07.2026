@@ -16,3 +16,9 @@ declare class AudioWorkletProcessor {
 }
 
 declare const sampleRate: number;
+
+interface Window {
+	__GAME_READY__?: boolean;
+	__GAME_DEBUG__?: import('../js/debug/DebugBridge.js').DebugBridge;
+	__GAME_BOOT_ERROR__?: { message: string; stack?: string; name?: string };
+}

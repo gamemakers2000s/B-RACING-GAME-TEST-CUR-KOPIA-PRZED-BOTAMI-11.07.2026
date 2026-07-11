@@ -12,7 +12,13 @@ const _brPos = new THREE.Vector3();
 
 export class SmokeTrails {
 
-	constructor( scene ) {
+	/**
+	 * @param {THREE.Scene} scene
+	 * @param {{ rng?: import('./core/SeededRandom.js').SeededRandom }} [options]
+	 */
+	constructor( scene, options = {} ) {
+
+		this._rng = options.rng ?? null;
 
 		const positions = new Float32Array( POOL_SIZE * 3 );
 		const opacities = new Float32Array( POOL_SIZE );
@@ -92,6 +98,23 @@ export class SmokeTrails {
 
 	}
 
+	clear() {
+
+		for ( let i = 0; i < POOL_SIZE; i ++ ) {
+
+			this.particles[ i ].life = 0;
+			this.opacities[ i ] = 0;
+			this.sizes[ i ] = 0;
+
+		}
+
+		this.emitIndex = 0;
+		this.posAttr.needsUpdate = true;
+		this.opacityAttr.needsUpdate = true;
+		this.sizeAttr.needsUpdate = true;
+
+	}
+
 	update( dt, vehicle ) {
 
 		const shouldEmit = vehicle.driftIntensity > 0.7;
@@ -157,22 +180,24 @@ export class SmokeTrails {
 
 	emitAt( x, y, z ) {
 
+		const rand = () => this._rng ? this._rng.next() : Math.random();
+
 		const i = this.emitIndex;
 		this.emitIndex = ( i + 1 ) % POOL_SIZE;
 
 		const p = this.particles[ i ];
 
 		const posIdx = i * 3;
-		this.positions[ posIdx ] = x + ( Math.random() - 0.5 ) * EMIT_JITTER;
-		this.positions[ posIdx + 1 ] = y + Math.random() * EMIT_JITTER;
-		this.positions[ posIdx + 2 ] = z + ( Math.random() - 0.5 ) * EMIT_JITTER;
+		this.positions[ posIdx ] = x + ( rand() - 0.5 ) * EMIT_JITTER;
+		this.positions[ posIdx + 1 ] = y + rand() * EMIT_JITTER;
+		this.positions[ posIdx + 2 ] = z + ( rand() - 0.5 ) * EMIT_JITTER;
 
-		p.initialSize = BASE_SIZE * ( 0.5 + Math.random() * 0.5 );
+		p.initialSize = BASE_SIZE * ( 0.5 + rand() * 0.5 );
 
 		p.velocity.set(
-			( Math.random() - 0.5 ) * 0.2,
-			0.5 + Math.random() * 0.5,
-			( Math.random() - 0.5 ) * 0.2
+			( rand() - 0.5 ) * 0.2,
+			0.5 + rand() * 0.5,
+			( rand() - 0.5 ) * 0.2
 		);
 
 		p.life = MAX_LIFE;

@@ -17,9 +17,11 @@ declare module 'crashcat' {
 
 	export const rigidBody: {
 		create( world: World, options: Record<string, unknown> ): RigidBodyHandle;
+		remove( world: World, body: RigidBodyHandle ): boolean;
 		setPosition( world: World, body: RigidBodyHandle, pos: Vec3, activate?: boolean ): void;
 		setLinearVelocity( world: World, body: RigidBodyHandle, vel: Vec3 ): void;
 		setAngularVelocity( world: World, body: RigidBodyHandle, vel: Vec3 ): void;
+		clearForces( body: RigidBodyHandle ): void;
 	};
 	export const box: { create( options: Record<string, unknown> ): unknown };
 	export const sphere: { create( options: Record<string, unknown> ): unknown };

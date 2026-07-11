@@ -43,9 +43,15 @@ function formatTime( t ) {
 
 export class LapTimer {
 
-	constructor( cells, trackId ) {
+	/**
+	 * @param {Array<[number, number, string, number]> | null} cells
+	 * @param {string | null} trackId
+	 * @param {{ storagePrefix?: string }} [options]
+	 */
+	constructor( cells, trackId, options = {} ) {
 
-		this.storageKey = STORAGE_PREFIX + ( trackId || 'default' );
+		const prefix = options.storagePrefix ?? STORAGE_PREFIX;
+		this.storageKey = prefix + ( trackId || 'default' );
 		this.lap = 1;
 		this.bestLap = loadBest( this.storageKey );
 		this.lastLap = null;
@@ -164,6 +170,29 @@ export class LapTimer {
 		}
 
 		this.prevForwardProj = forwardProj;
+
+	}
+
+	reset() {
+
+		this.lap = 1;
+		this.currentLapTime = 0;
+		this.lastLap = null;
+		this.running = false;
+		this.visitedCells.clear();
+		this.prevForwardProj = null;
+		this._updateDisplay();
+
+	}
+
+	_updateDisplay() {
+
+		if ( ! this.enabled ) return;
+
+		this.lapEl.textContent = String( this.lap );
+		this.currentEl.textContent = formatTime( this.currentLapTime );
+		this.lastEl.textContent = formatTime( this.lastLap );
+		this.bestEl.textContent = formatTime( this.bestLap );
 
 	}
 

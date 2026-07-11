@@ -6,7 +6,8 @@ Sequential migration of Kenney Starter Kit Racing (JS/Three.js port) to a reprod
 |------|--------|--------|
 | 01 — Baseline & build | `chore/01-baseline-and-build` | Done |
 | 02 — Agent contract & quality | `chore/02-agent-contract-and-quality` | Done |
-| 03+ | TBD | Not started |
+| 03 — Deterministic runtime | `refactor/03-deterministic-runtime` | Done |
+| 04+ | TBD | Not started |
 
 ## Rules
 
@@ -16,6 +17,10 @@ Sequential migration of Kenney Starter Kit Racing (JS/Three.js port) to a reprod
 
 ## Current gate
 
-Plan 03 may start after Plan 02 merge. Baseline gate:
+Plan 04 may start after Plan 03 merge. Baseline gate:
 
     npm run validate:base
+
+Determinism gate (Plan 03+):
+
+    npm run test:determinism

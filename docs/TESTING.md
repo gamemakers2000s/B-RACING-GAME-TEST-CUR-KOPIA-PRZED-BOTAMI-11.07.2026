@@ -21,8 +21,9 @@ npm run validate:base
 |--------|----------------|
 | `npm run typecheck` | Static types via `tsc --noEmit` |
 | `npm run lint` | ESLint recommended + unused vars |
-| `npm run test:unit` | Repository baseline (HTML, public dirs, pinned deps) |
+| `npm run test:unit` | Repository baseline + core unit tests |
 | `npm run test:unit:watch` | Vitest watch mode |
+| `npm run test:determinism` | Playwright deterministic scenario (two runs, epsilon 0.0001) |
 | `npm run check:no-cdn` | Banned CDN / unapproved `http(s)` in sources |
 | `npm run check` | typecheck + lint + test:unit |
 | `npm run validate:base` | check + check:no-cdn + build |
@@ -41,7 +42,7 @@ Evidence and screenshots live under `.logs/` per plan.
 
 ## Playwright
 
-`@playwright/test` is installed (Chromium only). Full browser automation tests are **not** part of Plan 02; they are tracked in `TASKS.md` for a later plan.
+`@playwright/test` + Chromium. Plan 03 adds `npm run test:determinism` (debug API + fixed-step scenario).
 
 ## Policy
 

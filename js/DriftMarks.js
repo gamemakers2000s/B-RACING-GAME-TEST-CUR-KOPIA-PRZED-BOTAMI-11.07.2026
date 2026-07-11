@@ -12,7 +12,6 @@ const INTENSITY_MIN = 0.5;
 const INTENSITY_MAX = 2.0;
 const INV_INTENSITY_RANGE = 1 / ( INTENSITY_MAX - INTENSITY_MIN );
 
-const STORAGE_PREFIX = 'racing.driftMarks.';
 const STORAGE_VERSION = 1;
 const QUANTIZE = 1000;
 
@@ -68,6 +67,17 @@ class DriftTrail {
 		this.prev = new THREE.Vector3();
 		this.active = false;
 		this.dirty = false;
+
+	}
+
+	clear() {
+
+		this.segmentIndex = 0;
+		this.drawCount = 0;
+		this.geometry.setDrawRange( 0, 0 );
+		this.active = false;
+		this.dirty = false;
+		this.prev.set( 0, 0, 0 );
 
 	}
 
@@ -238,7 +248,14 @@ class DriftTrail {
 
 export class DriftMarks {
 
-	constructor( scene, trackId ) {
+	/**
+	 * @param {THREE.Scene} scene
+	 * @param {string | null} trackId
+	 * @param {{ storagePrefix?: string }} [options]
+	 */
+	constructor( scene, trackId, options = {} ) {
+
+		const storagePrefix = options.storagePrefix ?? 'racing.driftMarks.';
 
 		const material = new THREE.MeshBasicMaterial( {
 			color: 0x111111,
@@ -257,12 +274,25 @@ export class DriftMarks {
 			new DriftTrail( scene, material ),
 		];
 
-		this.storageKey = STORAGE_PREFIX + ( trackId || 'default' );
+		this.storageKey = storagePrefix + ( trackId || 'default' );
 		this._load();
 
 		window.addEventListener( 'pagehide', () => this._save() );
 
 	}
+
+	clear() {
+
+		for ( const trail of this.trails ) trail.clear();
+
+		try {
+
+			localStorage.removeItem( this.storageKey );
+
+		} catch { /* ignore localStorage errors */ }
+
+	}
+
 
 	update( dt, vehicle ) {
 
