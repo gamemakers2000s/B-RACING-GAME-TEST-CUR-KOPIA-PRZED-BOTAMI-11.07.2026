@@ -18,14 +18,20 @@ import { SeededRandom } from '../core/SeededRandom.js';
 import { GameClock } from '../core/GameClock.js';
 import { ErrorCollector } from '../debug/ErrorCollector.js';
 import { DebugBridge } from '../debug/DebugBridge.js';
+import { resolveQualityProfile, applyRendererQuality, applyShadowQuality } from '../rendering/QualitySettings.js';
 
 export class GameApp {
 
 	/**
-	 * @param {{ runtime: ReturnType<typeof import('./RuntimeMode.js').parseRuntimeMode> }} options
+	 * @param {{
+	 *   runtime: ReturnType<typeof import('./RuntimeMode.js').parseRuntimeMode>,
+	 *   platform?: import('../platform/PlatformAdapter.js').PlatformAdapter,
+	 * }} options
 	 */
 	constructor( options ) {
 		this.runtime = options.runtime;
+		this.platform = options.platform ?? null;
+		this.quality = resolveQualityProfile( this.runtime );
 		this.ready = false;
 		this.paused = false;
 		this.destroyed = false;
@@ -81,8 +87,7 @@ export class GameApp {
 
 		this.renderer = new THREE.WebGLRenderer( { antialias: true, outputBufferType: THREE.HalfFloatType } );
 		this.renderer.setSize( window.innerWidth, window.innerHeight );
-		this.renderer.setPixelRatio( window.devicePixelRatio );
-		this.renderer.shadowMap.enabled = true;
+		applyRendererQuality( this.renderer, this.quality );
 		this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
 		this.renderer.toneMappingExposure = 1.0;
 
@@ -100,8 +105,7 @@ export class GameApp {
 
 		this.dirLight = new THREE.DirectionalLight( 0xffffff, 3 );
 		this.dirLight.position.set( 11.4, 15, -5.3 );
-		this.dirLight.castShadow = true;
-		this.dirLight.shadow.mapSize.setScalar( 4096 );
+		applyShadowQuality( this.dirLight, this.quality );
 		this.dirLight.shadow.camera.near = 0.5;
 		this.dirLight.shadow.camera.far = 60;
 		this.dirLight.shadow.radius = 4;
@@ -215,9 +219,13 @@ export class GameApp {
 
 		this.controls = new Controls( { skipTouchUI: ! this.runtime.touchUi } );
 
-		this.particles = new SmokeTrails( this.scene, { rng: this.runtime.test ? this.rng : null } );
+		this.particles = new SmokeTrails( this.scene, {
+			rng: this.runtime.test ? this.rng : null,
+			poolSize: this.quality.particlePoolSize,
+		} );
 		this.driftMarks = new DriftMarks( this.scene, this.runtime.map, {
 			storagePrefix: storageKey( this.runtime, 'driftMarks.' ),
+			maxDriftSegments: this.quality.maxDriftSegments,
 		} );
 
 		if ( this.runtime.enableAudio ) {
@@ -362,6 +370,7 @@ export class GameApp {
 	_onResize = () => {
 		if ( ! this.renderer ) return;
 		this.renderer.setSize( window.innerWidth, window.innerHeight );
+		applyRendererQuality( this.renderer, this.quality );
 	};
 
 	_animate = () => {

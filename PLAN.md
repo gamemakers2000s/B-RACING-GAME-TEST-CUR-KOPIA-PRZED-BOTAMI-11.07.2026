@@ -8,7 +8,8 @@ Sequential migration of Kenney Starter Kit Racing (JS/Three.js port) to a reprod
 | 02 — Agent contract & quality | `chore/02-agent-contract-and-quality` | Done |
 | 03 — Deterministic runtime | `refactor/03-deterministic-runtime` | Done |
 | 04 — Playwright browser validation | `test/04-playwright-browser-validation` | Done |
-| 05+ | TBD | Not started |
+| 05 — Production & Codex handoff | `chore/05-production-and-codex-handoff` | In review |
+| 06+ | TBD | Not started |
 
 ## Rules
 
@@ -18,10 +19,8 @@ Sequential migration of Kenney Starter Kit Racing (JS/Three.js port) to a reprod
 
 ## Current gate
 
-Plan 05+ TBD. Baseline gate:
+Plan 05 — full validation:
 
-    npm run validate:base
+    npm run validate
 
-Determinism gate (Plan 03+):
-
-    npm run test:determinism
+Tag after acceptance: `codex-ready-v1`

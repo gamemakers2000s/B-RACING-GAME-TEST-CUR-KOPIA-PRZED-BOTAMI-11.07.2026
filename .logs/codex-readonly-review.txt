@@ -1,0 +1,21 @@
+Przeanalizowałem projekt read-only. Nie zmieniałem plików ani nie uruchamiałem buildów/testów zapisujących artefakty.
+
+1. **Wysokie: debug API jest aktywowalne w produkcji przez URL.**  
+   `enableDebugApi` uwzględnia `?debug=1` i `?test=1` nawet przy `PROD`, a API pozwala m.in. sterować pojazdem i teleportować go. To ryzyko cheatów i naruszenia integralności rozgrywki.  
+   [RuntimeMode.js:18](<C:/Users/Norbert/Downloads/RACING GAME TEST - CUR/js/app/RuntimeMode.js:18>), [DebugBridge.js:72](<C:/Users/Norbert/Downloads/RACING GAME TEST - CUR/js/debug/DebugBridge.js:72>)
+
+2. **Wysokie: niepełne sprzątanie zasobów przy rebootach.**  
+   `GameApp.destroy()` usuwa canvas i kontrolki, ale nie usuwa anonimowego listenera kamery, listenera `visibilitychange` audio, listenera `pagehide` drift marks ani HUD-u lap timera. Wielokrotne rebooty mogą powodować wycieki pamięci, duplikaty UI i narastające callbacki. Test sprawdza tylko wybrane listenery klawiatury.  
+   [GameApp.js:333](<C:/Users/Norbert/Downloads/RACING GAME TEST - CUR/js/app/GameApp.js:333>), [Camera.js:49](<C:/Users/Norbert/Downloads/RACING GAME TEST - CUR/js/Camera.js:49>), [Audio.js:204](<C:/Users/Norbert/Downloads/RACING GAME TEST - CUR/js/Audio.js:204>), [LapTimer.js:124](<C:/Users/Norbert/Downloads/RACING GAME TEST - CUR/js/LapTimer.js:124>)
+
+3. **Wysokie: brak walidacji mapy przekazywanej w URL.**  
+   Skrócony, ale poprawny Base64 payload może zostać zdekodowany jako pusta mapa; aplikacja nie wraca wtedy do trasy domyślnej. Nie ma też limitu liczby komórek ani walidacji spójności mapy, co może powodować pustą trasę albo kosztowne tworzenie geometrii i colliderów.  
+   [Track.js:361](<C:/Users/Norbert/Downloads/RACING GAME TEST - CUR/js/Track.js:361>), [GameApp.js:128](<C:/Users/Norbert/Downloads/RACING GAME TEST - CUR/js/app/GameApp.js:128>), [Track.js:133](<C:/Users/Norbert/Downloads/RACING GAME TEST - CUR/js/Track.js:133>)
+
+4. **Średnie: automatyczny respawn ignoruje spawn custom mapy.**  
+   `Vehicle` po wypadnięciu resetuje pozycję na stałe do `[3.5, 0.5, 5]`, podczas gdy `GameApp` wylicza spawn z mapy. Na niestandardowej trasie pojazd może więc odrodzić się poza trasą.  
+   [Vehicle.js:192](<C:/Users/Norbert/Downloads/RACING GAME TEST - CUR/js/Vehicle.js:192>), [GameApp.js:319](<C:/Users/Norbert/Downloads/RACING GAME TEST - CUR/js/app/GameApp.js:319>)
+
+5. **Wysokie dla publikacji portalowej: warianty Poki/CrazyGames są tylko placeholderami i nie są walidowane w CI.**  
+   Oba warianty używają `StandalonePlatform`, bez SDK, reklam i cloud save. CI buduje oraz testuje wyłącznie `standalone`, więc regresje wariantów portalowych pozostaną niewykryte.  
+   [createPlatform.js:16](<C:/Users/Norbert/Downloads/RACING GAME TEST - CUR/js/platform/createPlatform.js:16>), [ci.yml:29](<C:/Users/Norbert/Downloads/RACING GAME TEST - CUR/.github/workflows/ci.yml:29>), [TASKS.md:13](<C:/Users/Norbert/Downloads/RACING GAME TEST - CUR/TASKS.md:13>)

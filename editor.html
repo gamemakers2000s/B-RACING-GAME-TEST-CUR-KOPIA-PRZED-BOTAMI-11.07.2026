@@ -153,6 +153,17 @@
 	import * as THREE from 'three';
 	import { ORIENT_DEG, CELL_RAW, GRID_SCALE, encodeCells, decodeCells } from './js/Track.js';
 	import { ColorMapGLTFLoader } from './js/Loader.js';
+	import {
+		resolveQualityProfile,
+		applyRendererQuality,
+	} from './js/rendering/QualitySettings.js';
+
+	const editorParams = new URLSearchParams( location.search );
+
+	const editorQuality = resolveQualityProfile( {
+		test: editorParams.get( 'test' ) === '1',
+		quality: editorParams.get( 'quality' ) ?? 'auto',
+	} );
 
 	// ─── Auto-tile lookup ─────────────────────────────────────
 	// Bitmask: N=8 S=4 E=2 W=1
@@ -190,7 +201,7 @@
 
 	const renderer = new THREE.WebGLRenderer( { antialias: true } );
 	renderer.setSize( window.innerWidth, window.innerHeight );
-	renderer.setPixelRatio( window.devicePixelRatio );
+	applyRendererQuality( renderer, editorQuality );
 	renderer.shadowMap.enabled = true;
 	renderer.toneMapping = THREE.ACESFilmicToneMapping;
 	renderer.toneMappingExposure = 1.0;
@@ -294,6 +305,7 @@
 
 		camera.updateProjectionMatrix();
 		renderer.setSize( window.innerWidth, window.innerHeight );
+		applyRendererQuality( renderer, editorQuality );
 
 	} );
 

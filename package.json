@@ -4,8 +4,11 @@
   "description": "A JavaScript/Three.js port of [Kenney's Starter Kit Racing](https://github.com/KenneyNL/Starter-Kit-Racing).",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 4173 --strictPort",
-    "build": "vite build",
-    "preview": "vite preview --host 127.0.0.1 --port 4173 --strictPort",
+    "build": "npm run build:standalone",
+    "build:standalone": "vite build --mode standalone",
+    "build:poki": "vite build --mode poki",
+    "build:crazygames": "vite build --mode crazygames",
+    "preview": "vite preview --host 127.0.0.1 --port 4173 --strictPort --mode standalone",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test:unit": "vitest run",
@@ -15,10 +18,17 @@
     "test:e2e": "playwright test",
     "test:e2e:headed": "playwright test --headed",
     "test:e2e:ui": "playwright test --ui",
-    "test:e2e:prod": "npm run build && playwright test -c playwright.production.config.js",
+    "test:e2e:prod": "npm run build:standalone && playwright test -c playwright.production.config.js",
     "check:no-cdn": "node scripts/check-no-cdn.mjs",
+    "check:size": "node scripts/check-build-size.mjs",
+    "check:external": "playwright test -c playwright.production.config.js tests/e2e/external-requests.spec.js",
+    "check:variant:standalone": "node scripts/run-variant-gate.mjs standalone",
+    "check:variant:poki": "node scripts/run-variant-gate.mjs poki",
+    "check:variant:crazygames": "node scripts/run-variant-gate.mjs crazygames",
+    "check:variants": "npm run check:variant:standalone && npm run check:variant:poki && npm run check:variant:crazygames",
     "check": "npm run typecheck && npm run lint && npm run test:unit",
-    "validate:base": "npm run check && npm run check:no-cdn && npm run build"
+    "validate:base": "npm run check && npm run check:no-cdn && npm run build:standalone",
+    "validate": "npm run validate:base && npm run test:determinism && npm run test:e2e:prod && npm run check:size && npm run check:variants"
   },
   "repository": {
     "type": "git",

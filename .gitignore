@@ -7,3 +7,5 @@ dist/
 playwright-report/
 test-results/
 coverage/
+.logs/*-run.log
+.logs/05-clean-checkout-validate.log

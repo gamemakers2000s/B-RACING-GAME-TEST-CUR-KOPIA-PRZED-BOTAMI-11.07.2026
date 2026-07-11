@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 
-const POOL_SIZE = 1280;
+const DEFAULT_POOL_SIZE = 1280;
 const PARTICLES_PER_EMIT = 3;
 const EMIT_JITTER = 0.15;
 const BASE_SIZE = 1;
@@ -14,15 +14,16 @@ export class SmokeTrails {
 
 	/**
 	 * @param {THREE.Scene} scene
-	 * @param {{ rng?: import('./core/SeededRandom.js').SeededRandom }} [options]
+	 * @param {{ rng?: import('./core/SeededRandom.js').SeededRandom, poolSize?: number }} [options]
 	 */
 	constructor( scene, options = {} ) {
 
 		this._rng = options.rng ?? null;
+		this.poolSize = Math.max( 64, options.poolSize ?? DEFAULT_POOL_SIZE );
 
-		const positions = new Float32Array( POOL_SIZE * 3 );
-		const opacities = new Float32Array( POOL_SIZE );
-		const sizes = new Float32Array( POOL_SIZE );
+		const positions = new Float32Array( this.poolSize * 3 );
+		const opacities = new Float32Array( this.poolSize );
+		const sizes = new Float32Array( this.poolSize );
 
 		const geometry = new THREE.BufferGeometry();
 
@@ -84,7 +85,7 @@ export class SmokeTrails {
 
 		this.particles = [];
 
-		for ( let i = 0; i < POOL_SIZE; i ++ ) {
+		for ( let i = 0; i < this.poolSize; i ++ ) {
 
 			this.particles.push( {
 				life: 0,
@@ -100,7 +101,7 @@ export class SmokeTrails {
 
 	clear() {
 
-		for ( let i = 0; i < POOL_SIZE; i ++ ) {
+		for ( let i = 0; i < this.poolSize; i ++ ) {
 
 			this.particles[ i ].life = 0;
 			this.opacities[ i ] = 0;
@@ -137,7 +138,7 @@ export class SmokeTrails {
 
 		const damping = 1 - dt;
 
-		for ( let i = 0; i < POOL_SIZE; i ++ ) {
+		for ( let i = 0; i < this.poolSize; i ++ ) {
 
 			const p = this.particles[ i ];
 			if ( p.life <= 0 ) continue;
@@ -183,7 +184,7 @@ export class SmokeTrails {
 		const rand = () => this._rng ? this._rng.next() : Math.random();
 
 		const i = this.emitIndex;
-		this.emitIndex = ( i + 1 ) % POOL_SIZE;
+		this.emitIndex = ( i + 1 ) % this.poolSize;
 
 		const p = this.particles[ i ];
 

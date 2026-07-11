@@ -5,6 +5,11 @@ import { resolvePlaywrightWorkers } from './tests/helpers/playwrightWorkers.js';
 
 const rootDir = path.dirname( fileURLToPath( import.meta.url ) );
 const viteBin = path.join( rootDir, 'node_modules', 'vite', 'bin', 'vite.js' );
+const variant = process.env.BUILD_VARIANT ?? 'standalone';
+
+if ( ! [ 'standalone', 'poki', 'crazygames' ].includes( variant ) ) {
+	throw new Error( `Invalid BUILD_VARIANT: ${ variant }` );
+}
 
 function viteCommand( args ) {
 	return `node "${ viteBin }" ${ args.join( ' ' ) }`;
@@ -62,7 +67,7 @@ export default defineConfig( {
 		},
 	],
 	webServer: {
-		command: viteCommand( [ 'preview', '--host', '127.0.0.1', '--port', '4173', '--strictPort' ] ),
+		command: viteCommand( [ 'preview', '--host', '127.0.0.1', '--port', '4173', '--strictPort', '--mode', variant ] ),
 		url: 'http://127.0.0.1:4173',
 		reuseExistingServer: false,
 		timeout: 120_000,

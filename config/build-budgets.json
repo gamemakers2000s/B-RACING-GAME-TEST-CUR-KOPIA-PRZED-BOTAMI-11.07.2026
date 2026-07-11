@@ -1,0 +1,14 @@
+{
+	"standalone": {
+		"warningBytes": 8388608,
+		"failureBytes": 20971520
+	},
+	"poki": {
+		"warningBytes": 6291456,
+		"failureBytes": 8388608
+	},
+	"crazygames": {
+		"warningBytes": 15728640,
+		"failureBytes": 20971520
+	}
+}

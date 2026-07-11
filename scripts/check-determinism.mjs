@@ -51,6 +51,7 @@ function startPreviewServer() {
 			'--host', '127.0.0.1',
 			'--port', String( PREVIEW_PORT ),
 			'--strictPort',
+			'--mode', 'standalone',
 		],
 		{
 			cwd: projectRoot,
@@ -66,6 +67,7 @@ async function runBuild() {
 		configFile: path.join( projectRoot, 'vite.config.js' ),
 		root: projectRoot,
 		logLevel: 'error',
+		mode: 'standalone',
 	} );
 }
 
