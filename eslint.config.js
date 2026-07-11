@@ -50,10 +50,30 @@ export default [
 	},
 	{
 		files: [
+			'tests/e2e/**/*.js',
+			'tests/helpers/**/*.js',
+		],
+		languageOptions: {
+			ecmaVersion: 2022,
+			sourceType: 'module',
+			globals: {
+				...globals.browser,
+				...globals.node,
+			},
+		},
+		rules: {
+			...js.configs.recommended.rules,
+			'no-unused-vars': [ 'error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' } ],
+		},
+	},
+	{
+		files: [
+			'playwright.config.js',
+			'playwright.production.config.js',
 			'vite.config.js',
 			'eslint.config.js',
 			'scripts/**/*.mjs',
-			'tests/**/*.js',
+			'tests/unit/**/*.js',
 		],
 		languageOptions: {
 			ecmaVersion: 2022,

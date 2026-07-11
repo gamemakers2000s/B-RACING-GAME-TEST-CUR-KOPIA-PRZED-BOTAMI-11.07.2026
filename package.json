@@ -11,6 +11,11 @@
     "test:unit": "vitest run",
     "test:unit:watch": "vitest",
     "test:determinism": "node scripts/check-determinism.mjs",
+    "test:smoke": "playwright test tests/e2e/smoke.spec.js",
+    "test:e2e": "playwright test",
+    "test:e2e:headed": "playwright test --headed",
+    "test:e2e:ui": "playwright test --ui",
+    "test:e2e:prod": "npm run build && playwright test -c playwright.production.config.js",
     "check:no-cdn": "node scripts/check-no-cdn.mjs",
     "check": "npm run typecheck && npm run lint && npm run test:unit",
     "validate:base": "npm run check && npm run check:no-cdn && npm run build"

@@ -5,7 +5,7 @@ import { createWorldSettings, createWorld, addBroadphaseLayer, addObjectLayer, e
 import { Vehicle, MAX_SPEED } from '../Vehicle.js';
 import { Camera } from '../Camera.js';
 import { Controls } from '../Controls.js';
-import { buildTrack, decodeCells, computeSpawnPosition, computeTrackBounds } from '../Track.js';
+import { buildTrack, decodeCells, computeSpawnPosition, computeTrackBounds, TRACK_CELLS } from '../Track.js';
 import { buildWallColliders, createSphereBody } from '../Physics.js';
 import { SmokeTrails } from '../Particles.js';
 import { DriftMarks } from '../DriftMarks.js';
@@ -68,6 +68,9 @@ export class GameApp {
 		this._forward = new THREE.Vector3();
 		this._camLead = new THREE.Vector3();
 		this._debugBridge = null;
+		this._vehicleContactCount = 0;
+		this.customMapLoaded = false;
+		this.trackCellCount = TRACK_CELLS.length;
 
 		/** @type {import('../Audio.js').GameAudio | null} */
 		this.audio = null;
@@ -135,6 +138,10 @@ export class GameApp {
 			};
 		}
 
+		this.customMapLoaded = customCells !== null;
+		this.trackCellCount = customCells?.length ?? TRACK_CELLS.length;
+		this._vehicleContactCount = 0;
+
 		const bounds = computeTrackBounds( customCells );
 		const hw = bounds.halfWidth;
 		const hd = bounds.halfDepth;
@@ -160,7 +167,9 @@ export class GameApp {
 			Math.max( 4, Math.round( hd / 4 ) ),
 		);
 		probes.position.set( bounds.centerX, probeHeight / 2, bounds.centerZ );
-		probes.bake( this.renderer, this.scene, { cubemapSize: 32, near: 0.1, far: groundSize } );
+		if ( ! this.runtime.test ) {
+			probes.bake( this.renderer, this.scene, { cubemapSize: 32, near: 0.1, far: groundSize } );
+		}
 		this.scene.add( probes );
 
 		const worldSettings = createWorldSettings();
@@ -204,7 +213,7 @@ export class GameApp {
 		this.camera = new Camera();
 		this.scene.add( this.camera.debug );
 
-		this.controls = new Controls( { skipTouchUI: this.runtime.test } );
+		this.controls = new Controls( { skipTouchUI: ! this.runtime.touchUi } );
 
 		this.particles = new SmokeTrails( this.scene, { rng: this.runtime.test ? this.rng : null } );
 		this.driftMarks = new DriftMarks( this.scene, this.runtime.map, {
@@ -223,6 +232,7 @@ export class GameApp {
 		this.contactListener = {
 			onContactAdded: ( bodyA, bodyB ) => {
 				if ( bodyA !== this.sphereBody && bodyB !== this.sphereBody ) return;
+				this._vehicleContactCount ++;
 				if ( ! this.audio ) return;
 				this._forward.set( 0, 0, 1 ).applyQuaternion( this.vehicle.container.quaternion );
 				this._forward.y = 0;
@@ -316,7 +326,12 @@ export class GameApp {
 		this.destroyed = true;
 		if ( this._raf ) cancelAnimationFrame( this._raf );
 		window.removeEventListener( 'resize', this._onResize );
+		this.controls?.destroy();
+		this.controls = null;
 		this.errors.detach();
+		if ( this.renderer?.domElement?.parentNode ) {
+			this.renderer.domElement.remove();
+		}
 		if ( this._debugBridge ) {
 			delete window.__GAME_DEBUG__;
 		}

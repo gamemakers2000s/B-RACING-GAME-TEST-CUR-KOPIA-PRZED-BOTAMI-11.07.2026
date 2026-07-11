@@ -11,6 +11,7 @@ export function parseRuntimeMode( search, env = import.meta.env ) {
 	const seed = seedRaw !== null && seedRaw !== '' ? Number( seedRaw ) : 12345;
 	const quality = search.get( 'quality' ) || 'default';
 	const map = search.get( 'map' );
+	const touchUi = search.get( 'touch' ) === '1' || ! test;
 
 	const isDev = Boolean( env?.DEV );
 	const isProd = Boolean( env?.PROD );
@@ -26,6 +27,7 @@ export function parseRuntimeMode( search, env = import.meta.env ) {
 		seed: Number.isFinite( seed ) ? ( seed | 0 ) : 12345,
 		quality,
 		map,
+		touchUi,
 		isDev,
 		isProd,
 		enableDebugApi,

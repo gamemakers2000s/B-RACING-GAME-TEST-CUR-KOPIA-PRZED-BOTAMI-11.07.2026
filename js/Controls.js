@@ -22,8 +22,30 @@ export class Controls {
 		this.steerStartX = 0;
 		this.steerStartY = 0;
 
-		window.addEventListener( 'keydown', ( e ) => this.keys[ e.code ] = true );
-		window.addEventListener( 'keyup', ( e ) => this.keys[ e.code ] = false );
+		/** @type {HTMLStyleElement | null} */
+		this._touchStyle = null;
+		/** @type {HTMLDivElement | null} */
+		this._touchContainer = null;
+
+		this._onKeyDown = ( event ) => {
+			this.keys[ event.code ] = true;
+		};
+
+		this._onKeyUp = ( event ) => {
+			this.keys[ event.code ] = false;
+		};
+
+		this._onBlur = () => {
+			this.keys = {};
+			this.touchActive = false;
+			this.touchDirX = 0;
+			this.touchDirY = 0;
+			this.steerPointerId = null;
+		};
+
+		window.addEventListener( 'keydown', this._onKeyDown );
+		window.addEventListener( 'keyup', this._onKeyUp );
+		window.addEventListener( 'blur', this._onBlur );
 
 		if ( ! this.skipTouchUI ) {
 			this.setupTouchUI();
@@ -62,6 +84,7 @@ export class Controls {
 			.steer-knob { position: absolute; top: 50%; left: 50%; width: 60px; height: 60px; margin: -30px 0 0 -30px; border-radius: 50%; background: rgba(255,255,255,0.35); }
 		`;
 		document.head.appendChild( css );
+		this._touchStyle = css;
 
 		const container = document.createElement( 'div' );
 		container.className = 'touch-controls';
@@ -78,59 +101,81 @@ export class Controls {
 
 		container.appendChild( steerZone );
 		document.body.appendChild( container );
+		this._touchContainer = container;
 
 		const steerRange = 40;
 
-		steerZone.addEventListener( 'pointerdown', ( e ) => {
-
+		const beginSteer = ( clientX, clientY, pointerId ) => {
 			if ( this.steerPointerId !== null ) return;
-			steerZone.setPointerCapture( e.pointerId );
-			this.steerPointerId = e.pointerId;
-			this.steerStartX = e.clientX;
-			this.steerStartY = e.clientY;
+			this.steerPointerId = pointerId;
+			this.steerStartX = clientX;
+			this.steerStartY = clientY;
 			this.touchActive = true;
 			this.touchDirX = 0;
 			this.touchDirY = 0;
-			base.style.left = `${ e.clientX }px`;
-			base.style.top = `${ e.clientY }px`;
+			base.style.left = `${ clientX }px`;
+			base.style.top = `${ clientY }px`;
 			base.style.display = 'block';
+		};
 
-		} );
-
-		steerZone.addEventListener( 'pointermove', ( e ) => {
-
-			if ( e.pointerId !== this.steerPointerId ) return;
-			let dx = ( e.clientX - this.steerStartX ) / steerRange;
-			let dy = ( e.clientY - this.steerStartY ) / steerRange;
+		const moveSteer = ( clientX, clientY, pointerId ) => {
+			if ( pointerId !== this.steerPointerId ) return;
+			let dx = ( clientX - this.steerStartX ) / steerRange;
+			let dy = ( clientY - this.steerStartY ) / steerRange;
 			const mag = Math.sqrt( dx * dx + dy * dy );
 
 			if ( mag > 1 ) {
-
 				dx /= mag;
 				dy /= mag;
-
 			}
 
 			this.touchDirX = dx;
 			this.touchDirY = dy;
 			knob.style.transform = `translate(${ this.touchDirX * 60 }px, ${ this.touchDirY * 60 }px)`;
+		};
 
-		} );
-
-		const endSteer = ( e ) => {
-
-			if ( e.pointerId !== this.steerPointerId ) return;
+		const endSteer = ( pointerId ) => {
+			if ( pointerId !== this.steerPointerId ) return;
 			this.steerPointerId = null;
 			this.touchActive = false;
 			this.touchDirX = 0;
 			this.touchDirY = 0;
 			knob.style.transform = '';
 			base.style.display = 'none';
-
 		};
 
-		steerZone.addEventListener( 'pointerup', endSteer );
-		steerZone.addEventListener( 'pointercancel', endSteer );
+		steerZone.addEventListener( 'pointerdown', ( e ) => {
+			steerZone.setPointerCapture( e.pointerId );
+			beginSteer( e.clientX, e.clientY, e.pointerId );
+		} );
+
+		steerZone.addEventListener( 'pointermove', ( e ) => {
+			moveSteer( e.clientX, e.clientY, e.pointerId );
+		} );
+
+		steerZone.addEventListener( 'pointerup', ( e ) => endSteer( e.pointerId ) );
+		steerZone.addEventListener( 'pointercancel', ( e ) => endSteer( e.pointerId ) );
+
+		steerZone.addEventListener( 'touchstart', ( e ) => {
+			if ( e.touches.length === 0 ) return;
+			const touch = e.touches[ 0 ];
+			beginSteer( touch.clientX, touch.clientY, touch.identifier );
+		}, { passive: true } );
+
+		steerZone.addEventListener( 'touchmove', ( e ) => {
+			if ( e.touches.length === 0 ) return;
+			const touch = e.touches[ 0 ];
+			moveSteer( touch.clientX, touch.clientY, touch.identifier );
+		}, { passive: true } );
+
+		steerZone.addEventListener( 'touchend', ( e ) => {
+			if ( e.changedTouches.length === 0 ) return;
+			endSteer( e.changedTouches[ 0 ].identifier );
+		} );
+
+		steerZone.addEventListener( 'touchcancel', () => {
+			endSteer( this.steerPointerId );
+		} );
 
 	}
 
@@ -201,6 +246,18 @@ export class Controls {
 		this._normalizedInput = legacyToNormalized( legacy, this.touchActive ? 'touch' : 'keyboard' );
 		return legacy;
 
+	}
+
+	destroy() {
+		window.removeEventListener( 'keydown', this._onKeyDown );
+		window.removeEventListener( 'keyup', this._onKeyUp );
+		window.removeEventListener( 'blur', this._onBlur );
+
+		this._touchContainer?.remove();
+		this._touchStyle?.remove();
+
+		this.keys = {};
+		this.clearTestInput();
 	}
 
 }

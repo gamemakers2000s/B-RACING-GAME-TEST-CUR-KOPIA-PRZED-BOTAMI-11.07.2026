@@ -15,6 +15,11 @@ const PREVIEW_BASE = `http://127.0.0.1:${ PREVIEW_PORT }`;
 const EPSILON = 0.0001;
 const GAME_URL = `${ DEV_BASE }/?test=1&debug=1&mute=1&seed=123`;
 
+const CHROMIUM_ARGS = [
+	'--use-angle=swiftshader',
+	'--enable-unsafe-swiftshader',
+];
+
 function sleep( ms ) {
 	return new Promise( ( resolve ) => setTimeout( resolve, ms ) );
 }
@@ -80,8 +85,8 @@ async function waitForServer( base, proc, timeoutMs = 90000 ) {
 }
 
 async function waitForGameReady( page ) {
-	await page.waitForFunction( 'window.__GAME_READY__ === true', { timeout: 120000 } );
-	await page.waitForFunction( 'window.__GAME_DEBUG__ != null', { timeout: 30000 } );
+	await page.waitForFunction( 'window.__GAME_READY__ === true', undefined, { timeout: 120000 } );
+	await page.waitForFunction( 'window.__GAME_DEBUG__ != null', undefined, { timeout: 30000 } );
 }
 
 async function runScenario( page ) {
@@ -165,7 +170,7 @@ async function main() {
 		server = startDevServer();
 		await waitForServer( DEV_BASE, server );
 
-		browser = await chromium.launch( { headless: true } );
+		browser = await chromium.launch( { headless: true, args: CHROMIUM_ARGS } );
 		context = await browser.newContext();
 		page = await context.newPage();
 
@@ -299,10 +304,11 @@ async function main() {
 			previewServer = startPreviewServer();
 			await waitForServer( PREVIEW_BASE, previewServer );
 
-			const previewBrowser = await chromium.launch( { headless: true } );
+			const previewBrowser = await chromium.launch( { headless: true, args: CHROMIUM_ARGS } );
 			const previewPage = await previewBrowser.newPage();
+			previewPage.setDefaultTimeout( 120000 );
 			await previewPage.goto( PREVIEW_BASE, { waitUntil: 'domcontentloaded', timeout: 120000 } );
-			await previewPage.waitForFunction( 'window.__GAME_READY__ === true', { timeout: 120000 } );
+			await previewPage.waitForFunction( 'window.__GAME_READY__ === true', undefined, { timeout: 120000 } );
 			const hasDebug = await previewPage.evaluate( 'window.__GAME_DEBUG__ !== undefined' );
 			if ( hasDebug ) {
 				throw new Error( 'production preview exposes window.__GAME_DEBUG__' );

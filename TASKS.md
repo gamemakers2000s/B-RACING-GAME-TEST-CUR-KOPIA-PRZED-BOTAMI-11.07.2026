@@ -10,7 +10,7 @@ Items deferred from strict tooling or follow-up plans. Not blockers for Plan 02 
 
 ## Testing (Plan 03+)
 
-- [ ] Playwright smoke tests for dev and preview (collision, audio gesture, editor map round-trip)
+- [x] Playwright smoke tests for dev and preview (collision, audio gesture, editor map round-trip)
 - [ ] Headless screenshot regression against `.logs/` baselines
 
 ## Repository

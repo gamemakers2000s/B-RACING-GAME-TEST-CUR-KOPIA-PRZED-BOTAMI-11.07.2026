@@ -1252,6 +1252,9 @@
 
 	animate();
 
+	window.__editorGetCellCount = () => grid.size;
+	window.__editorEncodeMap = () => encodeCells( getCellsArray() );
+
 	</script>
 </body>
 </html>

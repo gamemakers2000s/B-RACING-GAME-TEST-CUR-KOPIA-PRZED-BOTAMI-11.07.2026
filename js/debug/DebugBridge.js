@@ -1,4 +1,6 @@
 import { captureSnapshot } from './DebugState.js';
+import { GameApp } from '../app/GameApp.js';
+import { rigidBody } from 'crashcat';
 
 export class DebugBridge {
 
@@ -32,6 +34,16 @@ export class DebugBridge {
 			models: Object.keys( this._app.models ),
 			loaded: Object.keys( this._app.models ).length,
 			expected: this._app.modelNames.length,
+			customMapLoaded: this._app.customMapLoaded,
+			trackCellCount: this._app.trackCellCount,
+		};
+	}
+
+	getPhysicsInfo() {
+		const pos = this._app.vehicle?.spherePos;
+		return {
+			vehicleContacts: this._app._vehicleContactCount,
+			crashed: pos ? pos.y < - 5 : false,
 		};
 	}
 
@@ -76,8 +88,39 @@ export class DebugBridge {
 		this._app.teleportToSpawn();
 	}
 
+	/** Test-mode only: place vehicle below crash threshold when track geometry prevents natural falls. */
+	induceFallForTest() {
+		if ( ! this._app.runtime.test ) {
+			throw new Error( 'induceFallForTest is test-mode only' );
+		}
+
+		const vehicle = this._app.vehicle;
+		const x = vehicle.spherePos.x;
+		const z = vehicle.spherePos.z;
+		rigidBody.setPosition( this._app.world, this._app.sphereBody, [ x, - 6, z ], false );
+		vehicle.spherePos.set( x, - 6, z );
+		vehicle.sphereVel.set( 0, 0, 0 );
+		vehicle.linearSpeed = 0;
+		vehicle.angularSpeed = 0;
+	}
+
 	captureSnapshot() {
 		return captureSnapshot( this._app );
+	}
+
+	destroyGame() {
+		this._app.destroy();
+	}
+
+	async rebootGame() {
+		const runtime = this._app.runtime;
+		this._app.destroy();
+		delete window.__GAME_DEBUG__;
+		window.__GAME_READY__ = false;
+
+		const app = new GameApp( { runtime } );
+		await app.init();
+		app.start();
 	}
 
 }

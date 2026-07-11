@@ -21,6 +21,9 @@ Canonical instructions for Cursor, Codex, and other coding agents working in thi
 | `npm run lint` | ESLint |
 | `npm run test:unit` | Vitest unit tests |
 | `npm run test:determinism` | Playwright fixed-step determinism gate |
+| `npm run test:smoke` | Playwright smoke (single spec) |
+| `npm run test:e2e` | Playwright E2E (dev server) |
+| `npm run test:e2e:prod` | Build + Playwright E2E (preview) |
 | `npm run check:no-cdn` | Fail on CDN / unapproved remote imports |
 | `npm run check` | typecheck + lint + unit tests |
 | `npm run validate:base` | Full baseline validation (includes build) |
@@ -65,9 +68,10 @@ A task is **done** when:
 1. Scope matches the active plan only (no drive-by refactors).
 2. `npm run validate:base` exits 0.
 3. For Plan 03 and later: `npm run test:determinism` exits 0.
-4. Browser smoke check passes when UI/audio/controls were touched.
-5. Report written to `.logs/<plan-id>.md` if the plan requires it.
-6. One focused commit with a clear message (unless the plan says otherwise).
+4. For Plan 04 and later: `npm run test:e2e` and `npm run test:e2e:prod` exit 0.
+5. Browser smoke check passes when UI/audio/controls were touched.
+6. Report written to `.logs/<plan-id>.md` if the plan requires it.
+7. One focused commit with a clear message (unless the plan says otherwise).
 
 ## Upstream conventions
 
