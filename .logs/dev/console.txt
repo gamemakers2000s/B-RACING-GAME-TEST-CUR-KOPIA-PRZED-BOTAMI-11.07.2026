@@ -1,0 +1,17 @@
+[http://127.0.0.1:4173/] [debug] [vite] connecting...
+[http://127.0.0.1:4173/] [debug] [vite] connected.
+[http://127.0.0.1:4173/] [warning] [GroupMarkerNotSet(crbug.com/242999)!:A0C037007C0D0000]Automatic fallback to software WebGL has been deprecated. Please use the --enable-unsafe-swiftshader flag to opt in to lower security guarantees for trusted content.
+[http://127.0.0.1:4173/] [warning] [.WebGL-0x57c00106300]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[http://127.0.0.1:4173/] [warning] The AudioContext was not allowed to start. It must be resumed (or created) after a user gesture on the page. https://goo.gl/7K7WLu
+[http://127.0.0.1:4173/] [warning] [.WebGL-0x57c00106300]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[http://127.0.0.1:4173/] [warning] [.WebGL-0x57c00106300]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels
+[http://127.0.0.1:4173/] [warning] [.WebGL-0x57c00106300]GL Driver Message (OpenGL, Performance, GL_CLOSE_PATH_NV, High): GPU stall due to ReadPixels (this message will no longer repeat)
+[http://127.0.0.1:4173/editor.html] [debug] [vite] connecting...
+[http://127.0.0.1:4173/editor.html] [debug] [vite] connected.
+[http://127.0.0.1:4173/editor.html] [warning] [GroupMarkerNotSet(crbug.com/242999)!:A0C037007C0D0000]Automatic fallback to software WebGL has been deprecated. Please use the --enable-unsafe-swiftshader flag to opt in to lower security guarantees for trusted content.
+[http://127.0.0.1:4173/editor.html] [debug] [vite] connecting...
+[http://127.0.0.1:4173/editor.html] [warning] [GroupMarkerNotSet(crbug.com/242999)!:A0C037007C0D0000]Automatic fallback to software WebGL has been deprecated. Please use the --enable-unsafe-swiftshader flag to opt in to lower security guarantees for trusted content.
+[http://127.0.0.1:4173/editor.html] [debug] [vite] connected.
+[http://127.0.0.1:4173/index.html?map=gIANgYAB] [debug] [vite] connecting...
+[http://127.0.0.1:4173/index.html?map=gIANgYAB] [debug] [vite] connected.
+[http://127.0.0.1:4173/index.html?map=gIANgYAB] [warning] [GroupMarkerNotSet(crbug.com/242999)!:A09098007C0D0000]Automatic fallback to software WebGL has been deprecated. Please use the --enable-unsafe-swiftshader flag to opt in to lower security guarantees for trusted content.

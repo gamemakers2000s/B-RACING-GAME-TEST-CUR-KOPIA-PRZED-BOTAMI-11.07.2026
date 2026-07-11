@@ -1,0 +1,204 @@
+REQ GET http://127.0.0.1:4173/
+RES 200 http://127.0.0.1:4173/ [text/html]
+REQ GET http://127.0.0.1:4173/@vite/client
+REQ GET http://127.0.0.1:4173/js/main.js
+RES 200 http://127.0.0.1:4173/js/main.js [text/javascript]
+RES 200 http://127.0.0.1:4173/@vite/client [text/javascript]
+REQ GET http://127.0.0.1:4173/node_modules/.vite/deps/three.js?v=11d05db2
+REQ GET http://127.0.0.1:4173/node_modules/.vite/deps/three_addons_postprocessing_UnrealBloomPass__js.js?v=6fd37287
+REQ GET http://127.0.0.1:4173/node_modules/.vite/deps/three_addons_lighting_LightProbeGrid__js.js?v=9517af90
+REQ GET http://127.0.0.1:4173/node_modules/.vite/deps/three_addons_helpers_LightProbeGridHelper__js.js?v=c7f1c266
+REQ GET http://127.0.0.1:4173/node_modules/.vite/deps/crashcat.js?v=e2807d6c
+REQ GET http://127.0.0.1:4173/js/Vehicle.js
+REQ GET http://127.0.0.1:4173/js/Camera.js
+REQ GET http://127.0.0.1:4173/js/Controls.js
+REQ GET http://127.0.0.1:4173/js/Track.js
+REQ GET http://127.0.0.1:4173/js/Physics.js
+REQ GET http://127.0.0.1:4173/js/Particles.js
+REQ GET http://127.0.0.1:4173/js/DriftMarks.js
+REQ GET http://127.0.0.1:4173/js/Audio.js
+REQ GET http://127.0.0.1:4173/js/LapTimer.js
+REQ GET http://127.0.0.1:4173/js/Loader.js
+REQ GET http://127.0.0.1:4173/node_modules/vite/dist/client/env.mjs
+RES 200 http://127.0.0.1:4173/node_modules/.vite/deps/three.js?v=11d05db2 [text/javascript]
+REQ GET http://127.0.0.1:4173/node_modules/.vite/deps/three.module-BKY27AXr.js?v=e4fc45cf
+RES 200 http://127.0.0.1:4173/node_modules/.vite/deps/three_addons_postprocessing_UnrealBloomPass__js.js?v=6fd37287 [text/javascript]
+RES 200 http://127.0.0.1:4173/node_modules/.vite/deps/three_addons_lighting_LightProbeGrid__js.js?v=9517af90 [text/javascript]
+RES 200 http://127.0.0.1:4173/node_modules/.vite/deps/three_addons_helpers_LightProbeGridHelper__js.js?v=c7f1c266 [text/javascript]
+RES 200 http://127.0.0.1:4173/js/Camera.js [text/javascript]
+RES 200 http://127.0.0.1:4173/js/Vehicle.js [text/javascript]
+RES 200 http://127.0.0.1:4173/js/Controls.js [text/javascript]
+RES 200 http://127.0.0.1:4173/js/Physics.js [text/javascript]
+RES 200 http://127.0.0.1:4173/js/Track.js [text/javascript]
+RES 200 http://127.0.0.1:4173/js/Particles.js [text/javascript]
+RES 200 http://127.0.0.1:4173/js/DriftMarks.js [text/javascript]
+RES 200 http://127.0.0.1:4173/js/Audio.js [text/javascript]
+REQ GET http://127.0.0.1:4173/js/ImpactSound.js
+REQ GET http://127.0.0.1:4173/js/EngineWorklet.js
+RES 200 http://127.0.0.1:4173/js/LapTimer.js [text/javascript]
+RES 200 http://127.0.0.1:4173/js/Loader.js [text/javascript]
+RES 200 http://127.0.0.1:4173/node_modules/vite/dist/client/env.mjs [text/javascript]
+REQ GET http://127.0.0.1:4173/node_modules/.vite/deps/three_addons_loaders_GLTFLoader__js.js?v=ecea5dbc
+RES 200 http://127.0.0.1:4173/node_modules/.vite/deps/crashcat.js?v=e2807d6c [text/javascript]
+RES 200 http://127.0.0.1:4173/js/ImpactSound.js [text/javascript]
+RES 200 http://127.0.0.1:4173/js/EngineWorklet.js [text/javascript]
+RES 200 http://127.0.0.1:4173/node_modules/.vite/deps/three_addons_loaders_GLTFLoader__js.js?v=ecea5dbc [text/javascript]
+RES 200 http://127.0.0.1:4173/node_modules/.vite/deps/three.module-BKY27AXr.js?v=e4fc45cf [text/javascript]
+REQ GET http://127.0.0.1:4173/models/vehicle-truck-yellow.glb
+REQ GET http://127.0.0.1:4173/models/vehicle-truck-green.glb
+REQ GET http://127.0.0.1:4173/models/vehicle-truck-purple.glb
+REQ GET http://127.0.0.1:4173/models/vehicle-truck-red.glb
+REQ GET http://127.0.0.1:4173/models/track-straight.glb
+REQ GET http://127.0.0.1:4173/models/track-corner.glb
+REQ GET http://127.0.0.1:4173/models/track-bump.glb
+REQ GET http://127.0.0.1:4173/models/track-finish.glb
+REQ GET http://127.0.0.1:4173/models/decoration-empty.glb
+REQ GET http://127.0.0.1:4173/models/decoration-forest.glb
+REQ GET http://127.0.0.1:4173/models/decoration-tents.glb
+REQ GET http://127.0.0.1:4173/models/Textures/colormap.png
+RES 200 http://127.0.0.1:4173/models/Textures/colormap.png [image/png]
+RES 200 http://127.0.0.1:4173/models/vehicle-truck-yellow.glb [model/gltf-binary]
+RES 200 http://127.0.0.1:4173/models/vehicle-truck-green.glb [model/gltf-binary]
+RES 200 http://127.0.0.1:4173/models/vehicle-truck-purple.glb [model/gltf-binary]
+RES 200 http://127.0.0.1:4173/models/vehicle-truck-red.glb [model/gltf-binary]
+RES 200 http://127.0.0.1:4173/models/track-straight.glb [model/gltf-binary]
+RES 200 http://127.0.0.1:4173/models/track-corner.glb [model/gltf-binary]
+RES 200 http://127.0.0.1:4173/models/track-bump.glb [model/gltf-binary]
+RES 200 http://127.0.0.1:4173/models/track-finish.glb [model/gltf-binary]
+RES 200 http://127.0.0.1:4173/models/decoration-empty.glb [model/gltf-binary]
+RES 200 http://127.0.0.1:4173/models/decoration-forest.glb [model/gltf-binary]
+RES 200 http://127.0.0.1:4173/models/decoration-tents.glb [model/gltf-binary]
+REQ GET http://127.0.0.1:4173/audio/skid.ogg
+REQ GET http://127.0.0.1:4173/sprites/smoke.png
+RES 200 http://127.0.0.1:4173/sprites/smoke.png [image/png]
+RES 200 http://127.0.0.1:4173/audio/skid.ogg [audio/ogg]
+REQ GET http://127.0.0.1:4173/editor.html
+RES 200 http://127.0.0.1:4173/editor.html [text/html]
+REQ GET http://127.0.0.1:4173/@vite/client
+REQ GET http://127.0.0.1:4173/editor.html?html-proxy&index=0.js
+RES 200 http://127.0.0.1:4173/@vite/client [text/javascript]
+REQ GET http://127.0.0.1:4173/node_modules/vite/dist/client/env.mjs
+RES 200 http://127.0.0.1:4173/node_modules/vite/dist/client/env.mjs [text/javascript]
+RES 200 http://127.0.0.1:4173/editor.html?html-proxy&index=0.js [text/javascript]
+REQ GET http://127.0.0.1:4173/node_modules/.vite/deps/three.js?v=11d05db2
+RES 200 http://127.0.0.1:4173/node_modules/.vite/deps/three.js?v=11d05db2 [text/javascript]
+REQ GET http://127.0.0.1:4173/js/Track.js
+REQ GET http://127.0.0.1:4173/js/Loader.js
+REQ GET http://127.0.0.1:4173/node_modules/.vite/deps/three.module-BKY27AXr.js?v=e4fc45cf
+RES 200 http://127.0.0.1:4173/js/Track.js [text/javascript]
+RES 200 http://127.0.0.1:4173/js/Loader.js [text/javascript]
+REQ GET http://127.0.0.1:4173/node_modules/.vite/deps/three_addons_loaders_GLTFLoader__js.js?v=ecea5dbc
+RES 200 http://127.0.0.1:4173/node_modules/.vite/deps/three_addons_loaders_GLTFLoader__js.js?v=ecea5dbc [text/javascript]
+RES 200 http://127.0.0.1:4173/node_modules/.vite/deps/three.module-BKY27AXr.js?v=e4fc45cf [text/javascript]
+REQ GET http://127.0.0.1:4173/models/Textures/colormap.png
+REQ GET http://127.0.0.1:4173/models/track-straight.glb
+REQ GET http://127.0.0.1:4173/models/track-corner.glb
+REQ GET http://127.0.0.1:4173/models/track-bump.glb
+REQ GET http://127.0.0.1:4173/models/track-finish.glb
+RES 304 http://127.0.0.1:4173/models/Textures/colormap.png []
+RES 200 http://127.0.0.1:4173/models/track-straight.glb [model/gltf-binary]
+RES 200 http://127.0.0.1:4173/models/track-corner.glb [model/gltf-binary]
+RES 200 http://127.0.0.1:4173/models/track-bump.glb [model/gltf-binary]
+RES 200 http://127.0.0.1:4173/models/track-finish.glb [model/gltf-binary]
+REQ GET http://127.0.0.1:4173/editor.html
+RES 200 http://127.0.0.1:4173/editor.html [text/html]
+REQ GET http://127.0.0.1:4173/@vite/client
+REQ GET http://127.0.0.1:4173/editor.html?html-proxy&index=0.js
+RES 304 http://127.0.0.1:4173/@vite/client []
+REQ GET http://127.0.0.1:4173/node_modules/vite/dist/client/env.mjs
+RES 304 http://127.0.0.1:4173/editor.html?html-proxy&index=0.js []
+RES 304 http://127.0.0.1:4173/node_modules/vite/dist/client/env.mjs []
+REQ GET http://127.0.0.1:4173/node_modules/.vite/deps/three.js?v=11d05db2
+RES 200 http://127.0.0.1:4173/node_modules/.vite/deps/three.js?v=11d05db2 [text/javascript]
+REQ GET http://127.0.0.1:4173/js/Track.js
+REQ GET http://127.0.0.1:4173/js/Loader.js
+REQ GET http://127.0.0.1:4173/node_modules/.vite/deps/three.module-BKY27AXr.js?v=e4fc45cf
+RES 200 http://127.0.0.1:4173/node_modules/.vite/deps/three.module-BKY27AXr.js?v=e4fc45cf [text/javascript]
+RES 304 http://127.0.0.1:4173/js/Track.js []
+RES 304 http://127.0.0.1:4173/js/Loader.js []
+REQ GET http://127.0.0.1:4173/node_modules/.vite/deps/three_addons_loaders_GLTFLoader__js.js?v=ecea5dbc
+RES 200 http://127.0.0.1:4173/node_modules/.vite/deps/three_addons_loaders_GLTFLoader__js.js?v=ecea5dbc [text/javascript]
+REQ GET http://127.0.0.1:4173/models/Textures/colormap.png
+REQ GET http://127.0.0.1:4173/models/track-straight.glb
+REQ GET http://127.0.0.1:4173/models/track-corner.glb
+REQ GET http://127.0.0.1:4173/models/track-bump.glb
+REQ GET http://127.0.0.1:4173/models/track-finish.glb
+RES 304 http://127.0.0.1:4173/models/Textures/colormap.png []
+RES 200 http://127.0.0.1:4173/models/track-straight.glb [model/gltf-binary]
+RES 200 http://127.0.0.1:4173/models/track-corner.glb [model/gltf-binary]
+RES 200 http://127.0.0.1:4173/models/track-bump.glb [model/gltf-binary]
+RES 200 http://127.0.0.1:4173/models/track-finish.glb [model/gltf-binary]
+REQ GET http://127.0.0.1:4173/index.html?map=gIANgYAB
+RES 200 http://127.0.0.1:4173/index.html?map=gIANgYAB [text/html]
+REQ GET http://127.0.0.1:4173/@vite/client
+REQ GET http://127.0.0.1:4173/js/main.js
+RES 200 http://127.0.0.1:4173/js/main.js [text/javascript]
+RES 200 http://127.0.0.1:4173/@vite/client [text/javascript]
+REQ GET http://127.0.0.1:4173/node_modules/.vite/deps/three.js?v=11d05db2
+REQ GET http://127.0.0.1:4173/node_modules/.vite/deps/three_addons_postprocessing_UnrealBloomPass__js.js?v=6fd37287
+REQ GET http://127.0.0.1:4173/node_modules/.vite/deps/three_addons_lighting_LightProbeGrid__js.js?v=9517af90
+REQ GET http://127.0.0.1:4173/node_modules/.vite/deps/three_addons_helpers_LightProbeGridHelper__js.js?v=c7f1c266
+REQ GET http://127.0.0.1:4173/node_modules/.vite/deps/crashcat.js?v=e2807d6c
+REQ GET http://127.0.0.1:4173/js/Vehicle.js
+REQ GET http://127.0.0.1:4173/js/Camera.js
+REQ GET http://127.0.0.1:4173/js/Controls.js
+REQ GET http://127.0.0.1:4173/js/Track.js
+REQ GET http://127.0.0.1:4173/js/Physics.js
+REQ GET http://127.0.0.1:4173/js/Particles.js
+REQ GET http://127.0.0.1:4173/js/DriftMarks.js
+REQ GET http://127.0.0.1:4173/js/Audio.js
+REQ GET http://127.0.0.1:4173/js/LapTimer.js
+REQ GET http://127.0.0.1:4173/js/Loader.js
+REQ GET http://127.0.0.1:4173/node_modules/vite/dist/client/env.mjs
+RES 200 http://127.0.0.1:4173/node_modules/.vite/deps/three.js?v=11d05db2 [text/javascript]
+RES 200 http://127.0.0.1:4173/node_modules/.vite/deps/three_addons_postprocessing_UnrealBloomPass__js.js?v=6fd37287 [text/javascript]
+RES 200 http://127.0.0.1:4173/node_modules/.vite/deps/three_addons_lighting_LightProbeGrid__js.js?v=9517af90 [text/javascript]
+RES 200 http://127.0.0.1:4173/node_modules/.vite/deps/three_addons_helpers_LightProbeGridHelper__js.js?v=c7f1c266 [text/javascript]
+RES 200 http://127.0.0.1:4173/js/Vehicle.js [text/javascript]
+RES 200 http://127.0.0.1:4173/js/Camera.js [text/javascript]
+RES 200 http://127.0.0.1:4173/js/Controls.js [text/javascript]
+RES 200 http://127.0.0.1:4173/js/Loader.js [text/javascript]
+RES 200 http://127.0.0.1:4173/js/LapTimer.js [text/javascript]
+RES 200 http://127.0.0.1:4173/node_modules/vite/dist/client/env.mjs [text/javascript]
+RES 200 http://127.0.0.1:4173/js/Physics.js [text/javascript]
+RES 200 http://127.0.0.1:4173/js/Particles.js [text/javascript]
+RES 200 http://127.0.0.1:4173/js/Track.js [text/javascript]
+RES 200 http://127.0.0.1:4173/js/DriftMarks.js [text/javascript]
+RES 200 http://127.0.0.1:4173/js/Audio.js [text/javascript]
+REQ GET http://127.0.0.1:4173/node_modules/.vite/deps/three.module-BKY27AXr.js?v=e4fc45cf
+REQ GET http://127.0.0.1:4173/node_modules/.vite/deps/three_addons_loaders_GLTFLoader__js.js?v=ecea5dbc
+REQ GET http://127.0.0.1:4173/js/ImpactSound.js
+REQ GET http://127.0.0.1:4173/js/EngineWorklet.js
+RES 200 http://127.0.0.1:4173/node_modules/.vite/deps/crashcat.js?v=e2807d6c [text/javascript]
+RES 200 http://127.0.0.1:4173/js/ImpactSound.js [text/javascript]
+RES 200 http://127.0.0.1:4173/js/EngineWorklet.js [text/javascript]
+RES 200 http://127.0.0.1:4173/node_modules/.vite/deps/three_addons_loaders_GLTFLoader__js.js?v=ecea5dbc [text/javascript]
+RES 200 http://127.0.0.1:4173/node_modules/.vite/deps/three.module-BKY27AXr.js?v=e4fc45cf [text/javascript]
+REQ GET http://127.0.0.1:4173/models/vehicle-truck-yellow.glb
+REQ GET http://127.0.0.1:4173/models/vehicle-truck-green.glb
+REQ GET http://127.0.0.1:4173/models/vehicle-truck-purple.glb
+REQ GET http://127.0.0.1:4173/models/vehicle-truck-red.glb
+REQ GET http://127.0.0.1:4173/models/track-straight.glb
+REQ GET http://127.0.0.1:4173/models/track-corner.glb
+REQ GET http://127.0.0.1:4173/models/track-bump.glb
+REQ GET http://127.0.0.1:4173/models/track-finish.glb
+REQ GET http://127.0.0.1:4173/models/decoration-empty.glb
+REQ GET http://127.0.0.1:4173/models/decoration-forest.glb
+REQ GET http://127.0.0.1:4173/models/decoration-tents.glb
+REQ GET http://127.0.0.1:4173/models/Textures/colormap.png
+RES 200 http://127.0.0.1:4173/models/Textures/colormap.png [image/png]
+RES 200 http://127.0.0.1:4173/models/vehicle-truck-yellow.glb [model/gltf-binary]
+RES 200 http://127.0.0.1:4173/models/vehicle-truck-green.glb [model/gltf-binary]
+RES 200 http://127.0.0.1:4173/models/vehicle-truck-purple.glb [model/gltf-binary]
+RES 200 http://127.0.0.1:4173/models/vehicle-truck-red.glb [model/gltf-binary]
+RES 200 http://127.0.0.1:4173/models/track-straight.glb [model/gltf-binary]
+RES 200 http://127.0.0.1:4173/models/track-corner.glb [model/gltf-binary]
+RES 200 http://127.0.0.1:4173/models/track-bump.glb [model/gltf-binary]
+RES 200 http://127.0.0.1:4173/models/track-finish.glb [model/gltf-binary]
+RES 200 http://127.0.0.1:4173/models/decoration-empty.glb [model/gltf-binary]
+RES 200 http://127.0.0.1:4173/models/decoration-forest.glb [model/gltf-binary]
+RES 200 http://127.0.0.1:4173/models/decoration-tents.glb [model/gltf-binary]
+REQ GET http://127.0.0.1:4173/audio/skid.ogg
+REQ GET http://127.0.0.1:4173/sprites/smoke.png
+RES 200 http://127.0.0.1:4173/sprites/smoke.png [image/png]
+RES 200 http://127.0.0.1:4173/audio/skid.ogg [audio/ogg]

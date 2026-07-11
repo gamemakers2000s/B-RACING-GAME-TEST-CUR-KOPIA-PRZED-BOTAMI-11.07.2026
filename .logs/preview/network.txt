@@ -1,0 +1,100 @@
+REQ GET http://127.0.0.1:4173/
+RES 200 http://127.0.0.1:4173/ [text/html]
+REQ GET http://127.0.0.1:4173/assets/main-J1uNx28e.js
+REQ GET http://127.0.0.1:4173/assets/Loader-2VZldvId.js
+RES 200 http://127.0.0.1:4173/assets/main-J1uNx28e.js [text/javascript]
+RES 200 http://127.0.0.1:4173/assets/Loader-2VZldvId.js [text/javascript]
+REQ GET http://127.0.0.1:4173/models/vehicle-truck-yellow.glb
+REQ GET http://127.0.0.1:4173/models/vehicle-truck-green.glb
+REQ GET http://127.0.0.1:4173/models/vehicle-truck-purple.glb
+REQ GET http://127.0.0.1:4173/models/vehicle-truck-red.glb
+REQ GET http://127.0.0.1:4173/models/track-straight.glb
+REQ GET http://127.0.0.1:4173/models/track-corner.glb
+REQ GET http://127.0.0.1:4173/models/track-bump.glb
+REQ GET http://127.0.0.1:4173/models/track-finish.glb
+REQ GET http://127.0.0.1:4173/models/decoration-empty.glb
+REQ GET http://127.0.0.1:4173/models/decoration-forest.glb
+REQ GET http://127.0.0.1:4173/models/decoration-tents.glb
+REQ GET http://127.0.0.1:4173/models/Textures/colormap.png
+RES 200 http://127.0.0.1:4173/models/vehicle-truck-yellow.glb [model/gltf-binary]
+RES 200 http://127.0.0.1:4173/models/vehicle-truck-green.glb [model/gltf-binary]
+RES 200 http://127.0.0.1:4173/models/vehicle-truck-purple.glb [model/gltf-binary]
+RES 200 http://127.0.0.1:4173/models/vehicle-truck-red.glb [model/gltf-binary]
+RES 200 http://127.0.0.1:4173/models/track-straight.glb [model/gltf-binary]
+RES 200 http://127.0.0.1:4173/models/track-corner.glb [model/gltf-binary]
+RES 200 http://127.0.0.1:4173/models/track-bump.glb [model/gltf-binary]
+RES 200 http://127.0.0.1:4173/models/track-finish.glb [model/gltf-binary]
+RES 200 http://127.0.0.1:4173/models/Textures/colormap.png [image/png]
+RES 200 http://127.0.0.1:4173/models/decoration-empty.glb [model/gltf-binary]
+RES 200 http://127.0.0.1:4173/models/decoration-forest.glb [model/gltf-binary]
+RES 200 http://127.0.0.1:4173/models/decoration-tents.glb [model/gltf-binary]
+REQ GET http://127.0.0.1:4173/audio/skid.ogg
+REQ GET http://127.0.0.1:4173/sprites/smoke.png
+RES 200 http://127.0.0.1:4173/sprites/smoke.png [image/png]
+RES 200 http://127.0.0.1:4173/audio/skid.ogg [audio/ogg]
+REQ GET http://127.0.0.1:4173/editor.html
+RES 200 http://127.0.0.1:4173/editor.html [text/html;charset=utf-8]
+REQ GET http://127.0.0.1:4173/assets/editor-Cpwj1SUg.js
+REQ GET http://127.0.0.1:4173/assets/Loader-2VZldvId.js
+RES 200 http://127.0.0.1:4173/assets/editor-Cpwj1SUg.js [text/javascript]
+RES 200 http://127.0.0.1:4173/assets/Loader-2VZldvId.js [text/javascript]
+REQ GET http://127.0.0.1:4173/models/Textures/colormap.png
+REQ GET http://127.0.0.1:4173/models/track-straight.glb
+REQ GET http://127.0.0.1:4173/models/track-corner.glb
+REQ GET http://127.0.0.1:4173/models/track-bump.glb
+REQ GET http://127.0.0.1:4173/models/track-finish.glb
+RES 304 http://127.0.0.1:4173/models/Textures/colormap.png []
+RES 200 http://127.0.0.1:4173/models/track-straight.glb [model/gltf-binary]
+RES 200 http://127.0.0.1:4173/models/track-corner.glb [model/gltf-binary]
+RES 200 http://127.0.0.1:4173/models/track-bump.glb [model/gltf-binary]
+RES 200 http://127.0.0.1:4173/models/track-finish.glb [model/gltf-binary]
+REQ GET http://127.0.0.1:4173/editor.html
+RES 200 http://127.0.0.1:4173/editor.html [text/html;charset=utf-8]
+REQ GET http://127.0.0.1:4173/assets/editor-Cpwj1SUg.js
+REQ GET http://127.0.0.1:4173/assets/Loader-2VZldvId.js
+RES 304 http://127.0.0.1:4173/assets/editor-Cpwj1SUg.js []
+RES 304 http://127.0.0.1:4173/assets/Loader-2VZldvId.js []
+REQ GET http://127.0.0.1:4173/models/Textures/colormap.png
+REQ GET http://127.0.0.1:4173/models/track-straight.glb
+REQ GET http://127.0.0.1:4173/models/track-corner.glb
+REQ GET http://127.0.0.1:4173/models/track-bump.glb
+REQ GET http://127.0.0.1:4173/models/track-finish.glb
+RES 304 http://127.0.0.1:4173/models/Textures/colormap.png []
+RES 200 http://127.0.0.1:4173/models/track-straight.glb [model/gltf-binary]
+RES 200 http://127.0.0.1:4173/models/track-corner.glb [model/gltf-binary]
+RES 200 http://127.0.0.1:4173/models/track-bump.glb [model/gltf-binary]
+RES 200 http://127.0.0.1:4173/models/track-finish.glb [model/gltf-binary]
+REQ GET http://127.0.0.1:4173/index.html?map=gIANgYAB
+RES 200 http://127.0.0.1:4173/index.html?map=gIANgYAB [text/html;charset=utf-8]
+REQ GET http://127.0.0.1:4173/assets/main-J1uNx28e.js
+REQ GET http://127.0.0.1:4173/assets/Loader-2VZldvId.js
+RES 200 http://127.0.0.1:4173/assets/main-J1uNx28e.js [text/javascript]
+RES 200 http://127.0.0.1:4173/assets/Loader-2VZldvId.js [text/javascript]
+REQ GET http://127.0.0.1:4173/models/vehicle-truck-yellow.glb
+REQ GET http://127.0.0.1:4173/models/vehicle-truck-green.glb
+REQ GET http://127.0.0.1:4173/models/vehicle-truck-purple.glb
+REQ GET http://127.0.0.1:4173/models/vehicle-truck-red.glb
+REQ GET http://127.0.0.1:4173/models/track-straight.glb
+REQ GET http://127.0.0.1:4173/models/track-corner.glb
+REQ GET http://127.0.0.1:4173/models/track-bump.glb
+REQ GET http://127.0.0.1:4173/models/track-finish.glb
+REQ GET http://127.0.0.1:4173/models/decoration-empty.glb
+REQ GET http://127.0.0.1:4173/models/decoration-forest.glb
+REQ GET http://127.0.0.1:4173/models/decoration-tents.glb
+REQ GET http://127.0.0.1:4173/models/Textures/colormap.png
+RES 200 http://127.0.0.1:4173/models/Textures/colormap.png [image/png]
+RES 200 http://127.0.0.1:4173/models/vehicle-truck-yellow.glb [model/gltf-binary]
+RES 200 http://127.0.0.1:4173/models/vehicle-truck-green.glb [model/gltf-binary]
+RES 200 http://127.0.0.1:4173/models/vehicle-truck-purple.glb [model/gltf-binary]
+RES 200 http://127.0.0.1:4173/models/track-straight.glb [model/gltf-binary]
+RES 200 http://127.0.0.1:4173/models/track-corner.glb [model/gltf-binary]
+RES 200 http://127.0.0.1:4173/models/vehicle-truck-red.glb [model/gltf-binary]
+RES 200 http://127.0.0.1:4173/models/track-bump.glb [model/gltf-binary]
+RES 200 http://127.0.0.1:4173/models/track-finish.glb [model/gltf-binary]
+RES 200 http://127.0.0.1:4173/models/decoration-empty.glb [model/gltf-binary]
+RES 200 http://127.0.0.1:4173/models/decoration-forest.glb [model/gltf-binary]
+RES 200 http://127.0.0.1:4173/models/decoration-tents.glb [model/gltf-binary]
+REQ GET http://127.0.0.1:4173/audio/skid.ogg
+REQ GET http://127.0.0.1:4173/sprites/smoke.png
+RES 200 http://127.0.0.1:4173/sprites/smoke.png [image/png]
+RES 200 http://127.0.0.1:4173/audio/skid.ogg [audio/ogg]

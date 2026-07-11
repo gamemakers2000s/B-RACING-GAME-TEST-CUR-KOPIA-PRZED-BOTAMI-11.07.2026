@@ -1,0 +1,29 @@
+{
+  "name": "racing-game-test---cur",
+  "version": "1.0.0",
+  "description": "A JavaScript/Three.js port of [Kenney's Starter Kit Racing](https://github.com/KenneyNL/Starter-Kit-Racing).",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 4173 --strictPort",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4173 --strictPort"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/gamemakers2000s/Starter-Kit-Racing.git"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "type": "module",
+  "bugs": {
+    "url": "https://github.com/gamemakers2000s/Starter-Kit-Racing/issues"
+  },
+  "homepage": "https://github.com/gamemakers2000s/Starter-Kit-Racing#readme",
+  "devDependencies": {
+    "vite": "8.1.4"
+  },
+  "dependencies": {
+    "crashcat": "0.0.3",
+    "three": "0.185.1"
+  }
+}

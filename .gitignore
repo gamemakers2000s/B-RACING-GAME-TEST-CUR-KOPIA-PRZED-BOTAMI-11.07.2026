@@ -1,3 +1,6 @@
 _benchmark/
 _godot/
 .DS_Store
+node_modules/
+dist/
+.tmp.driveupload/

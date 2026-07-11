@@ -142,11 +142,7 @@ export class GameAudio {
 		this.engineReverbSend.gain.value = 0.11;
 		this.engineReverbSend.connect( convolver );
 
-		this.initEngine().catch( ( e ) => {
-
-			console.warn( 'Engine synth unavailable:', e );
-
-		} );
+		this._engineInitPending = true;
 
 		// Skid loop: sample player with a tone filter that opens as the
 		// drift intensifies
@@ -179,6 +175,17 @@ export class GameAudio {
 			this.unlocked = true;
 
 			if ( ctx.state === 'suspended' ) ctx.resume();
+
+			if ( this._engineInitPending ) {
+
+				this._engineInitPending = false;
+				this.initEngine().catch( ( e ) => {
+
+					console.warn( 'Engine synth unavailable:', e );
+
+				} );
+
+			}
 
 			this.startSounds();
 
@@ -214,7 +221,8 @@ export class GameAudio {
 
 		const ctx = this.listener.context;
 
-		await ctx.audioWorklet.addModule( new URL( './EngineWorklet.js', import.meta.url ) );
+		const workletPath = new URL( 'js/EngineWorklet.js', new URL( import.meta.env.BASE_URL, window.location.href ) ).href;
+		await ctx.audioWorklet.addModule( workletPath );
 
 		const node = new AudioWorkletNode( ctx, 'engine-sound', {
 			numberOfInputs: 0,
