@@ -294,7 +294,7 @@ export class DriftMarks {
 
 			}
 
-		} catch {}
+		} catch { /* ignore corrupt drift-mark storage */ }
 
 	}
 
@@ -318,7 +318,7 @@ export class DriftMarks {
 
 			for ( const trail of this.trails ) trail.dirty = false;
 
-		} catch {}
+		} catch { /* ignore corrupt drift-mark storage */ }
 
 	}
 

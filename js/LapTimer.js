@@ -27,7 +27,7 @@ function saveBest( key, value ) {
 
 		localStorage.setItem( key, String( value ) );
 
-	} catch {}
+	} catch { /* ignore localStorage quota */ }
 
 }
 
@@ -181,7 +181,7 @@ export class LapTimer {
 		this.lap += 1;
 		this.currentLapTime = 0;
 
-		this.lapEl.textContent = this.lap;
+		this.lapEl.textContent = String( this.lap );
 		this.lastEl.textContent = formatTime( this.lastLap );
 		this.bestEl.textContent = formatTime( this.bestLap );
 

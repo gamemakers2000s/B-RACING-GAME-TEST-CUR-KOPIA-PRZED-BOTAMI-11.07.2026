@@ -5,7 +5,14 @@
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 4173 --strictPort",
     "build": "vite build",
-    "preview": "vite preview --host 127.0.0.1 --port 4173 --strictPort"
+    "preview": "vite preview --host 127.0.0.1 --port 4173 --strictPort",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "test:unit": "vitest run",
+    "test:unit:watch": "vitest",
+    "check:no-cdn": "node scripts/check-no-cdn.mjs",
+    "check": "npm run typecheck && npm run lint && npm run test:unit",
+    "validate:base": "npm run check && npm run check:no-cdn && npm run build"
   },
   "repository": {
     "type": "git",
@@ -20,7 +27,15 @@
   },
   "homepage": "https://github.com/gamemakers2000s/Starter-Kit-Racing#readme",
   "devDependencies": {
-    "vite": "8.1.4"
+    "@eslint/js": "10.0.1",
+    "@playwright/test": "1.61.1",
+    "@types/node": "26.1.1",
+    "@vitest/coverage-v8": "4.1.10",
+    "eslint": "10.7.0",
+    "globals": "17.7.0",
+    "typescript": "7.0.2",
+    "vite": "8.1.4",
+    "vitest": "4.1.10"
   },
   "dependencies": {
     "crashcat": "0.0.3",

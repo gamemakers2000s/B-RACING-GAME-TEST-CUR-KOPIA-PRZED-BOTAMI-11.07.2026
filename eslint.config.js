@@ -1,0 +1,70 @@
+import js from '@eslint/js';
+import globals from 'globals';
+
+const workletGlobals = {
+	...globals.browser,
+	AudioWorkletProcessor: 'readonly',
+	registerProcessor: 'readonly',
+	sampleRate: 'readonly',
+};
+
+export default [
+	{
+		ignores: [
+			'dist/**',
+			'node_modules/**',
+			'playwright-report/**',
+			'test-results/**',
+			'.logs/**',
+			'public/models/**',
+			'public/audio/**',
+			'public/sprites/**',
+		],
+	},
+	{
+		files: [ 'js/EngineWorklet.js', 'public/js/EngineWorklet.js' ],
+		languageOptions: {
+			ecmaVersion: 2022,
+			sourceType: 'module',
+			globals: workletGlobals,
+		},
+		rules: {
+			...js.configs.recommended.rules,
+			'no-unused-vars': [ 'error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' } ],
+		},
+	},
+	{
+		files: [ 'js/**/*.js' ],
+		ignores: [ 'js/EngineWorklet.js' ],
+		languageOptions: {
+			ecmaVersion: 2022,
+			sourceType: 'module',
+			globals: {
+				...globals.browser,
+			},
+		},
+		rules: {
+			...js.configs.recommended.rules,
+			'no-unused-vars': [ 'error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' } ],
+		},
+	},
+	{
+		files: [
+			'vite.config.js',
+			'eslint.config.js',
+			'scripts/**/*.mjs',
+			'tests/**/*.js',
+		],
+		languageOptions: {
+			ecmaVersion: 2022,
+			sourceType: 'module',
+			globals: {
+				...globals.node,
+			},
+		},
+		rules: {
+			...js.configs.recommended.rules,
+			'no-unused-vars': [ 'error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' } ],
+		},
+	},
+];

@@ -1,0 +1,50 @@
+# Testing
+
+## Quick validation
+
+```bash
+npm ci
+npm run validate:base
+```
+
+`validate:base` runs, in order:
+
+1. `npm run typecheck` — TypeScript `checkJs` on `js/`, scripts, tests
+2. `npm run lint` — ESLint
+3. `npm run test:unit` — Vitest (no network)
+4. `npm run check:no-cdn` — no CDN hosts in production sources
+5. `npm run build` — Vite production build
+
+## Individual commands
+
+| Script | What it checks |
+|--------|----------------|
+| `npm run typecheck` | Static types via `tsc --noEmit` |
+| `npm run lint` | ESLint recommended + unused vars |
+| `npm run test:unit` | Repository baseline (HTML, public dirs, pinned deps) |
+| `npm run test:unit:watch` | Vitest watch mode |
+| `npm run check:no-cdn` | Banned CDN / unapproved `http(s)` in sources |
+| `npm run check` | typecheck + lint + test:unit |
+| `npm run validate:base` | check + check:no-cdn + build |
+
+## Browser checks (manual)
+
+Required when changing rendering, audio, or controls:
+
+1. `npm run dev` → open `http://127.0.0.1:4173`
+2. Click canvas (audio unlock), press ArrowUp — engine audible
+3. Drive into wall — no penetration
+4. `editor.html` → place ≥2 cells → Play → game loads custom map
+5. `npm run build && npm run preview` — repeat smoke test on production build
+
+Evidence and screenshots live under `.logs/` per plan.
+
+## Playwright
+
+`@playwright/test` is installed (Chromium only). Full browser automation tests are **not** part of Plan 02; they are tracked in `TASKS.md` for a later plan.
+
+## Policy
+
+- No skipped tests (`it.skip`, `describe.skip`) in committed code
+- No whole-directory ESLint or `checkJs` disables
+- `@ts-ignore` only with an explanatory comment on the same line

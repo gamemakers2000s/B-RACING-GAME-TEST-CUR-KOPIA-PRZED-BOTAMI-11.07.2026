@@ -2,6 +2,9 @@ import * as THREE from 'three';
 import { rigidBody, box, sphere, MotionType, MotionQuality } from 'crashcat';
 import { TRACK_CELLS, CELL_RAW, ORIENT_DEG, GRID_SCALE } from './Track.js';
 
+/** @typedef {import('crashcat').Vec3} CrashVec3 */
+/** @typedef {import('crashcat').Quat} CrashQuat */
+
 const _debugMat = new THREE.MeshBasicMaterial( { color: 0x00ff00, wireframe: true } );
 
 function addDebugBox( group, halfExtents, position, quaternion ) {
@@ -44,11 +47,13 @@ export function buildWallColliders( world, debugGroup, customCells ) {
 
 			const aMid = arcStart + ( ( i + 0.5 ) / numSeg ) * ARC_SPAN;
 			const halfExtents = [ hThick, hHeight, segHalfLen ];
+			/** @type {CrashVec3} */
 			const position = [
 				wcx + radius * Math.cos( aMid ) * S,
 				wallY,
 				wcz + radius * Math.sin( aMid ) * S
 			];
+			/** @type {CrashQuat} */
 			const quaternion = [ 0, Math.sin( - aMid / 2 ), 0, Math.cos( - aMid / 2 ) ];
 
 			rigidBody.create( world, {
@@ -88,7 +93,9 @@ export function buildWallColliders( world, debugGroup, customCells ) {
 				const wx = cx + ( lx * cr ) * S;
 				const wz = cz + ( - lx * sr ) * S;
 				const halfExtents = [ hThick, hHeight, hLen ];
+				/** @type {CrashVec3} */
 				const position = [ wx, wallY, wz ];
+				/** @type {CrashQuat} */
 				const quaternion = [ 0, Math.sin( rad / 2 ), 0, Math.cos( rad / 2 ) ];
 
 				rigidBody.create( world, {

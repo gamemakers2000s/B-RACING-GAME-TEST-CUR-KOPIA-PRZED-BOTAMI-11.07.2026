@@ -2,11 +2,14 @@ import * as THREE from 'three';
 
 export const ORIENT_DEG = { 0: 0, 10: 180, 16: 90, 22: 270 };
 
+/** @typedef {[number, number, string, number]} GridCell */
+
 export const CELL_RAW = 9.99;
 export const GRID_SCALE = 0.75;
 
 const _dummy = new THREE.Object3D();
 
+/** @type {GridCell[]} */
 export const TRACK_CELLS = [
 	[ -3, -3, 'track-corner',   16 ],
 	[ -2, -3, 'track-straight', 22 ],
@@ -26,6 +29,7 @@ export const TRACK_CELLS = [
 	[  0,  2, 'track-corner',   22 ],
 ];
 
+/** @type {GridCell[]} */
 const DECO_CELLS = [
 	[ -4, -2, 'decoration-tents', 10 ],
 	[ -1, -4, 'decoration-tents', 22 ],
@@ -109,6 +113,9 @@ const DECO_CELLS = [
 	[  2,  4, 'decoration-forest', 0 ],
 ];
 
+/** @typedef {[string, number, number, number, number]} NpcTruck */
+
+/** @type {NpcTruck[]} */
 const NPC_TRUCKS = [
 	[ 'vehicle-truck-green',  -3.51, -0.01,  12.70,  98.0 ],
 	[ 'vehicle-truck-purple', -23.78, -0.14, -13.56,   0.0 ],

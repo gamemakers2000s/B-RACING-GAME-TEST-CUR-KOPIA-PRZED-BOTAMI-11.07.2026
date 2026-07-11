@@ -1,7 +1,6 @@
 import * as THREE from 'three';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { LightProbeGrid } from 'three/addons/lighting/LightProbeGrid.js';
-import { LightProbeGridHelper } from 'three/addons/helpers/LightProbeGridHelper.js';
 import { createWorldSettings, createWorld, addBroadphaseLayer, addObjectLayer, enableCollision, registerAll, updateWorld, rigidBody, box, MotionType } from 'crashcat';
 import { Vehicle, MAX_SPEED } from './Vehicle.js';
 import { Camera } from './Camera.js';
@@ -55,6 +54,7 @@ window.addEventListener( 'resize', () => {
 
 } );
 
+/** @type {import('three/addons/loaders/GLTFLoader.js').GLTFLoader} */
 const loader = new ColorMapGLTFLoader();
 
 const modelNames = [
@@ -103,7 +103,7 @@ async function loadModels() {
 
 				}
 
-				resolve();
+				resolve( undefined );
 
 			}, undefined, reject );
 
@@ -130,7 +130,7 @@ async function init() {
 			customCells = decodeCells( mapParam );
 			spawn = computeSpawnPosition( customCells );
 
-		} catch ( e ) {
+		} catch {
 
 			console.warn( 'Invalid map parameter, using default track' );
 

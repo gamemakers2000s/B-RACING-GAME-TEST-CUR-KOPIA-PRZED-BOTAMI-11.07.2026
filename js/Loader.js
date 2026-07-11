@@ -32,11 +32,13 @@ class SharedColorMapPlugin {
 
 }
 
+/** @extends {GLTFLoader} */
 export class ColorMapGLTFLoader extends GLTFLoader {
 
 	constructor( manager ) {
 
 		super( manager );
+		// @ts-expect-error GLTFLoader plugin register() exists at runtime; bundled types omit it
 		this.register( ( parser ) => new SharedColorMapPlugin( parser ) );
 
 	}

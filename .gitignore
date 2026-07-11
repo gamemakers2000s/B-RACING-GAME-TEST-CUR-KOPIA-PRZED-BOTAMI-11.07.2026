@@ -4,3 +4,6 @@ _godot/
 node_modules/
 dist/
 .tmp.driveupload/
+playwright-report/
+test-results/
+coverage/
