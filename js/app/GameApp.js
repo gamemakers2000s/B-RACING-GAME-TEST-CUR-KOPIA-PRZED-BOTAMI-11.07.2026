@@ -19,6 +19,8 @@ import { GameClock } from '../core/GameClock.js';
 import { ErrorCollector } from '../debug/ErrorCollector.js';
 import { DebugBridge } from '../debug/DebugBridge.js';
 import { resolveQualityProfile, applyRendererQuality, applyShadowQuality } from '../rendering/QualitySettings.js';
+import { PlayerPreferences } from '../settings/PlayerPreferences.js';
+import { Speedometer } from '../ui/Speedometer.js';
 
 export class GameApp {
 
@@ -63,6 +65,10 @@ export class GameApp {
 		this.controls = null;
 		/** @type {import('../LapTimer.js').LapTimer | null} */
 		this.lapTimer = null;
+		/** @type {import('../settings/PlayerPreferences.js').PlayerPreferences | null} */
+		this.preferences = null;
+		/** @type {import('../ui/Speedometer.js').Speedometer | null} */
+		this.speedometer = null;
 		/** @type {import('crashcat').World | null} */
 		this.world = null;
 		/** @type {import('crashcat').RigidBodyHandle | null} */
@@ -237,6 +243,17 @@ export class GameApp {
 			storagePrefix: storageKey( this.runtime, 'bestLap.' ),
 		} );
 
+		let preferenceStorage = null;
+		try {
+			preferenceStorage = window.localStorage;
+		} catch { /* The speed unit remains available in memory for this session. */ }
+
+		this.preferences = new PlayerPreferences( {
+			storage: preferenceStorage,
+			speedUnitKey: storageKey( this.runtime, 'settings.speedUnit' ),
+		} );
+		this.speedometer = new Speedometer( { preferences: this.preferences } );
+
 		this.contactListener = {
 			onContactAdded: ( bodyA, bodyB ) => {
 				if ( bodyA !== this.sphereBody && bodyB !== this.sphereBody ) return;
@@ -298,6 +315,7 @@ export class GameApp {
 		this.controls.clearTestInput();
 		this.particles.clear();
 		this.driftMarks.clear();
+		this.speedometer?.reset();
 		this.teleportToSpawn();
 
 		if ( wasPaused ) {
@@ -336,6 +354,10 @@ export class GameApp {
 		window.removeEventListener( 'resize', this._onResize );
 		this.controls?.destroy();
 		this.controls = null;
+		this.speedometer?.destroy();
+		this.speedometer = null;
+		this.preferences?.destroy();
+		this.preferences = null;
 		this.errors.detach();
 		if ( this.renderer?.domElement?.parentNode ) {
 			this.renderer.domElement.remove();
@@ -390,6 +412,7 @@ export class GameApp {
 
 		updateWorld( this.world, this.contactListener, dt );
 		this.vehicle.update( dt, input );
+		this.speedometer?.update( dt, this.vehicle.sphereVel );
 
 		this.dirLight.position.set(
 			this.vehicle.spherePos.x + 11.4,

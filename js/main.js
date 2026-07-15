@@ -2,6 +2,7 @@ import { GameApp } from './app/GameApp.js';
 import { parseRuntimeMode } from './app/RuntimeMode.js';
 import { serializeError } from './debug/ErrorCollector.js';
 import { createPlatform } from './platform/createPlatform.js';
+import './ui/hud.css';
 
 window.__GAME_READY__ = false;
 
