@@ -1,8 +1,8 @@
 # Tasks backlog
 
-Items deferred from strict tooling or follow-up plans. Not blockers for Plan 02 unless noted.
+Deferred improvements. Not blockers for day-to-day development.
 
-## Typecheck tightening (post–Plan 02)
+## Typecheck tightening
 
 - [ ] Enable `strict: true` in `tsconfig.json` incrementally
 - [ ] Add JSDoc `@param` / `@returns` to public exports in `js/` where `checkJs` still infers `any`
@@ -10,15 +10,13 @@ Items deferred from strict tooling or follow-up plans. Not blockers for Plan 02 
 
 ## Platform integration (deferred)
 
-- [ ] Integrate Poki SDK via `js/platform/`
-- [ ] Integrate CrazyGames SDK via `js/platform/`
 - [ ] Playwright tests for commercial / rewarded breaks
 - [ ] Playwright tests for cloud save round-trip
 
-## Testing (Plan 03+)
+## Testing
 
 - [x] Playwright smoke tests for dev and preview (collision, audio gesture, editor map round-trip)
-- [ ] Headless screenshot regression against `.logs/` baselines
+- [ ] Headless screenshot regression baselines
 
 ## Repository
 

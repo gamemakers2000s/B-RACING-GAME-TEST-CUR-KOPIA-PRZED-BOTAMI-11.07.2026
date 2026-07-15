@@ -1,7 +1,7 @@
 import { StandalonePlatform } from './StandalonePlatform.js';
 import { MockPlatform } from './MockPlatform.js';
 
-const VALID_VARIANTS = new Set( [ 'standalone', 'poki', 'crazygames' ] );
+const VALID_VARIANTS = new Set( [ 'standalone' ] );
 
 /**
  * @param {ImportMetaEnv} [env]
@@ -13,6 +13,5 @@ export function createPlatform( env = import.meta.env ) {
 		return new MockPlatform( { player: { id: 'mock', name: 'Mock' } } );
 	}
 
-	// Portal builds use standalone adapter until real SDK integration (see TASKS.md).
 	return new StandalonePlatform( { variant } );
 }

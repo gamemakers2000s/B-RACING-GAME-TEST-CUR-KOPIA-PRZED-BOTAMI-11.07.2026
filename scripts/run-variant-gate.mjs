@@ -2,7 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 
 const rootDir = fileURLToPath( new URL( '..', import.meta.url ) );
-const ALLOWED = [ 'standalone', 'poki', 'crazygames' ];
+const ALLOWED = [ 'standalone' ];
 const variant = process.argv[ 2 ];
 
 if ( ! ALLOWED.includes( variant ) ) {

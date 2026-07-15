@@ -1,5 +1,6 @@
 import { spawn } from 'child_process';
 import { once } from 'events';
+import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { build as viteBuild } from 'vite';
@@ -7,6 +8,8 @@ import { chromium } from '@playwright/test';
 
 const projectRoot = path.resolve( path.dirname( fileURLToPath( import.meta.url ) ), '..' );
 const viteBin = fileURLToPath( new URL( '../node_modules/vite/bin/vite.js', import.meta.url ) );
+const STANDALONE_INDEX = path.join( projectRoot, 'dist', 'standalone', 'index.html' );
+const reuseBuild = process.argv.includes( '--reuse-build' );
 
 const DEV_PORT = 4175;
 const PREVIEW_PORT = 4176;
@@ -69,6 +72,15 @@ async function runBuild() {
 		logLevel: 'error',
 		mode: 'standalone',
 	} );
+}
+
+function assertStandaloneBuild() {
+	if ( ! existsSync( STANDALONE_INDEX ) ) {
+		console.error(
+			'check-determinism: missing dist/standalone/index.html — run npm run build:standalone or npm run validate:base first',
+		);
+		process.exit( 1 );
+	}
 }
 
 async function waitForServer( base, proc, timeoutMs = 90000 ) {
@@ -156,6 +168,10 @@ async function shutdownServer( proc ) {
 }
 
 async function main() {
+	if ( reuseBuild ) {
+		assertStandaloneBuild();
+	}
+
 	let failed = false;
 	/** @type {import('@playwright/test').Browser | undefined} */
 	let browser;
@@ -302,7 +318,12 @@ async function main() {
 	// F. production preview has no __GAME_DEBUG__
 	if ( ! failed ) {
 		try {
-			await runBuild();
+			if ( reuseBuild ) {
+				assertStandaloneBuild();
+				console.log( 'check-determinism: reusing existing standalone build for production preview' );
+			} else {
+				await runBuild();
+			}
 			previewServer = startPreviewServer();
 			await waitForServer( PREVIEW_BASE, previewServer );
 

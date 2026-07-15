@@ -1,7 +1,7 @@
 import { test, expect } from '../helpers/test.js';
 import { getBuildBudget, trackInitialPayload } from '../helpers/payloadWatch.js';
 
-const VARIANT = process.env.BUILD_VARIANT || 'standalone';
+const VARIANT = 'standalone';
 
 test.describe( 'initial payload', () => {
 	test.beforeEach( ( { page: _page }, testInfo ) => {

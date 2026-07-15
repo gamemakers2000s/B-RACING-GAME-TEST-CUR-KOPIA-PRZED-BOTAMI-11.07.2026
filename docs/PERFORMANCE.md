@@ -17,13 +17,11 @@ URL: `?quality=low|medium|high`. Test mode forces `test` profile.
 
 ## Build budgets
 
-`config/build-budgets.json` — raw byte totals for `dist/<variant>/`.
+`config/build-budgets.json` — raw byte totals for `dist/standalone/`.
 
 | Variant | Warn | Fail |
 |---------|------|------|
 | standalone | 8 MiB | 20 MiB |
-| poki | 6 MiB | 8 MiB |
-| crazygames | 15 MiB | 20 MiB |
 
 Checks:
 
@@ -32,6 +30,6 @@ Checks:
 
 Source maps excluded when not published.
 
-## CI
+## Validation
 
-GitHub Actions runs `validate` on push/PR. See `.github/workflows/ci.yml`.
+Run `npm run validate` locally before release or integration handoffs. See `docs/TESTING.md`.

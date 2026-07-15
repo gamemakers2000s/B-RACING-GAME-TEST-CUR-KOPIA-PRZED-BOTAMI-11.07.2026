@@ -13,17 +13,14 @@ Gameplay must **not** import portal SDKs. Use `js/platform/` only.
 | `StandalonePlatform` | Production no-op + localStorage save |
 | `MockPlatform` | Test-controlled responses (`VITE_MOCK_PLATFORM=true`) |
 
-## Build variants
+## Build variant
 
 `createPlatform(import.meta.env)` selects adapter from Vite `mode`:
 
 - `standalone` → `StandalonePlatform({ variant: 'standalone' })`
-- `poki` / `crazygames` → same adapter until SDK plans land
 
 ## Deferred (`TASKS.md`)
 
-- Poki SDK
-- CrazyGames SDK
 - Ad + save Playwright scenarios
 
-External request allowlist for portal builds is **empty** until integration.
+External request allowlist for the standalone build is **empty**.

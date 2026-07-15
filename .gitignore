@@ -4,8 +4,7 @@ _godot/
 node_modules/
 dist/
 .tmp.driveupload/
+.tmp.drivedownload/
 playwright-report/
 test-results/
 coverage/
-.logs/*-run.log
-.logs/05-clean-checkout-validate.log

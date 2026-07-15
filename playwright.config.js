@@ -30,7 +30,7 @@ export default defineConfig( {
 		viewport: { width: 1280, height: 720 },
 		screenshot: 'only-on-failure',
 		trace: 'on-first-retry',
-		video: 'retain-on-failure',
+		video: 'off',
 	},
 	projects: [
 		{

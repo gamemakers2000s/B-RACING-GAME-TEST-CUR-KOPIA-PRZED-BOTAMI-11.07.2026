@@ -7,19 +7,29 @@ npm ci
 npm run validate
 ```
 
-`validate` is the **canonical full gate** (CI, before finishing any task). For small edits you may start with `npm run check`, but always end with `npm run validate`.
+`validate` is the **canonical full integration gate**: it establishes that the standalone game can be compiled, run in Chromium, remain deterministic, stay within delivery budgets, and avoid unapproved remote dependencies.
+
+Use `npm run check` in the normal edit loop, then run the smallest relevant test (for example `test:smoke`, `test:determinism`, or one Playwright spec). Run full `validate` for integration handoffs and release candidates. Do not run it after every small edit.
 
 `validate` runs, in order:
 
-1. `npm run typecheck` — TypeScript `checkJs` on `js/`, scripts, tests
-2. `npm run lint` — ESLint
-3. `npm run test:unit` — Vitest (no network)
-4. `npm run test:determinism` — Playwright fixed-step determinism gate
-5. `npm run test:e2e:prod` — standalone build + preview E2E (includes initial-payload spec)
-6. `npm run check:size` — build size vs `config/build-budgets.json`
-7. `npm run check:variants` — per-variant initial payload + external-request gates (standalone, poki, crazygames)
+1. `npm run validate:base` — typecheck, lint, unit tests, production-source CDN scan, and **one** standalone build
+2. `npm run test:determinism:reuse` — fixed-step replay, pause, restart, storage isolation, and production preview (reuses build from step 1)
+3. `npm run test:e2e:prod:reuse` — 22 preview E2E tests (reuses build from step 1)
+4. `npm run check:size` — build size vs `config/build-budgets.json`
 
-### Narrower baseline (Plan 01–04)
+### Public vs internal commands
+
+| Command | Build behaviour |
+|---------|-----------------|
+| `test:determinism` | Always fresh — builds standalone for the production preview check |
+| `test:e2e:prod` | Always fresh — `build:standalone` then Playwright |
+| `test:determinism:reuse` | Internal — requires `dist/standalone/index.html`, fails fast if missing |
+| `test:e2e:prod:reuse` | Internal — Playwright only, fails fast if build missing |
+
+`:reuse` commands are for composing `validate` after `validate:base`. Do not run them standalone unless a build already exists.
+
+### Narrower baseline
 
 ```bash
 npm run validate:base
@@ -35,20 +45,19 @@ npm run validate:base
 | `npm run lint` | ESLint recommended + unused vars |
 | `npm run test:unit` | Repository baseline + core unit tests |
 | `npm run test:unit:watch` | Vitest watch mode |
-| `npm run test:determinism` | Playwright deterministic scenario (reload, step, pause, restart, localStorage, production) |
+| `npm run test:determinism` | Determinism scenario + fresh production preview build |
+| `npm run test:determinism:reuse` | Determinism scenario reusing existing `dist/standalone/` |
 | `npm run test:smoke` | Playwright smoke spec (`tests/e2e/smoke.spec.js`) |
 | `npm run test:e2e` | Full Playwright E2E suite against dev server |
 | `npm run test:e2e:headed` | E2E with visible browser |
 | `npm run test:e2e:ui` | Playwright UI mode |
-| `npm run test:e2e:prod` | `build:standalone` then E2E against preview |
+| `npm run test:e2e:prod` | Fresh build + preview E2E (22 tests) |
+| `npm run test:e2e:prod:reuse` | Preview E2E only (requires prior build) |
 | `npm run build:standalone` | Production build to `dist/standalone/` |
-| `npm run build:poki` / `build:crazygames` | Portal variant builds |
 | `npm run check:size` | Gzip/dir size report vs budgets |
 | `npm run check:external` | E2E external-request allowlist (standalone) |
 | `npm run check:variant:standalone` | Build + payload/external gate for standalone |
-| `npm run check:variant:poki` | Build + payload/external gate for poki |
-| `npm run check:variant:crazygames` | Build + payload/external gate for crazygames |
-| `npm run check:variants` | All variant gates |
+| `npm run check:variants` | Alias for standalone variant gate |
 | `npm run check:no-cdn` | Banned CDN / unapproved `http(s)` in sources |
 | `npm run check` | typecheck + lint + test:unit |
 | `npm run validate` | Full gate (see above) |
@@ -64,11 +73,9 @@ Required when changing rendering, audio, or controls:
 4. `editor.html` → place ≥2 cells → Play → game loads custom map
 5. `npm run build:standalone && npm run preview -- --mode standalone` — repeat smoke test on production build
 
-Evidence and screenshots live under `.logs/` per plan.
-
 ## Playwright
 
-`@playwright/test` + Chromium. Plan 03 adds `npm run test:determinism` (debug API + fixed-step scenario).
+`@playwright/test` + Chromium. `npm run test:determinism` exercises the debug API and fixed-step scenario.
 
 Parallel workers default to `min(2, half of logical CPU cores)`. `PLAYWRIGHT_WORKERS` and `PLAYWRIGHT_MAX_WORKERS` are also capped at 2. `test:determinism` uses a single browser sequentially.
 

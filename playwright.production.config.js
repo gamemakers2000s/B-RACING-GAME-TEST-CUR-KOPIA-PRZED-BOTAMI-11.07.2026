@@ -1,14 +1,19 @@
 import path from 'node:path';
+import { existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig, devices } from '@playwright/test';
 import { resolvePlaywrightWorkers } from './tests/helpers/playwrightWorkers.js';
 
 const rootDir = path.dirname( fileURLToPath( import.meta.url ) );
 const viteBin = path.join( rootDir, 'node_modules', 'vite', 'bin', 'vite.js' );
-const variant = process.env.BUILD_VARIANT ?? 'standalone';
+const variant = 'standalone';
+const standaloneIndex = path.join( rootDir, 'dist', 'standalone', 'index.html' );
 
-if ( ! [ 'standalone', 'poki', 'crazygames' ].includes( variant ) ) {
-	throw new Error( `Invalid BUILD_VARIANT: ${ variant }` );
+if ( ! existsSync( standaloneIndex ) ) {
+	console.error(
+		'Missing dist/standalone/index.html. Run: npm run build:standalone (public test:e2e:prod builds first; :reuse expects validate:base output)',
+	);
+	process.exit( 1 );
 }
 
 function viteCommand( args ) {
@@ -35,7 +40,7 @@ export default defineConfig( {
 		viewport: { width: 1280, height: 720 },
 		screenshot: 'only-on-failure',
 		trace: 'on-first-retry',
-		video: 'retain-on-failure',
+		video: 'off',
 	},
 	projects: [
 		{

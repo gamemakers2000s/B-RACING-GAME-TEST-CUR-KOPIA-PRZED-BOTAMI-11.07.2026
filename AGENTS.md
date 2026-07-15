@@ -17,42 +17,39 @@ Canonical instructions for Cursor, Codex, and other coding agents working in thi
 | `npm run dev` | Dev server at `http://127.0.0.1:4173` |
 | `npm run build` | Alias for `build:standalone` → `dist/standalone/` |
 | `npm run build:standalone` | Standalone production build |
-| `npm run build:poki` | Poki variant build → `dist/poki/` |
-| `npm run build:crazygames` | CrazyGames variant build → `dist/crazygames/` |
 | `npm run preview` | Serve `dist/standalone/` locally |
 | `npm run typecheck` | TypeScript checker on JS (`checkJs`) |
 | `npm run lint` | ESLint |
 | `npm run test:unit` | Vitest unit tests |
-| `npm run test:determinism` | Playwright fixed-step determinism gate |
+| `npm run test:determinism` | Fixed-step determinism gate (fresh standalone build for production preview) |
+| `npm run test:determinism:reuse` | Determinism gate reusing `dist/standalone/` (internal; used by `validate`) |
 | `npm run test:smoke` | Playwright smoke (single spec) |
 | `npm run test:e2e` | Playwright E2E (dev server) |
-| `npm run test:e2e:prod` | Build + Playwright E2E (preview) |
+| `npm run test:e2e:prod` | Fresh `build:standalone` + Playwright E2E (preview) |
+| `npm run test:e2e:prod:reuse` | Playwright E2E only — requires existing `dist/standalone/` (internal; used by `validate`) |
 | `npm run check:size` | Build size report vs `config/build-budgets.json` |
 | `npm run check:external` | Playwright external-request gate (standalone) |
 | `npm run check` | typecheck + lint + unit tests |
 | `npm run validate:base` | `check` + `check:no-cdn` + `build:standalone` |
-| `npm run validate` | Full gate: `validate:base`, determinism, E2E prod, size, all variant gates |
+| `npm run validate` | Full integration gate: one build in `validate:base`, then `:reuse` determinism and E2E |
 
 ## Reading order
 
-1. `AGENTS.md` (this file)
-2. `PLAN.md`
+1. `README.md` — quick start and layout
+2. `AGENTS.md` (this file)
 3. `CODEX_HANDOFF.md`
-4. Active plan in `docs/plans/`
 4. `docs/ARCHITECTURE.md`
 5. `docs/TESTING.md`
-6. Latest entries in `.logs/`
 
 ## Required workflow
 
-- Before starting a task, run `npm run validate` (or a narrower test for tiny doc-only edits).
-- Before finishing a task, always run full `npm run validate`.
-- After visual changes, capture a screenshot in `.logs/` or `test-results/screenshots/`.
+- Start with `npm run check`, then run the smallest gameplay/browser gate that covers the changed area.
+- Run full `npm run validate` before a release or integration handoff; do not use it as the default loop after each small edit.
+- After visual changes, capture a screenshot in `test-results/screenshots/` when useful for review.
 - After gameplay changes, add or extend a Playwright scenario.
 - After fixing a bug, add a regression test.
 - Do not change golden artifacts without reviewing the diff.
 - Integrate platform SDKs only under `js/platform/` — gameplay must use `PlatformAdapter`.
-- Implement **one plan at a time**; do not start the next plan until the current one passes `npm run validate`.
 
 ## Do not change without an explicit task
 
@@ -75,13 +72,11 @@ Canonical instructions for Cursor, Codex, and other coding agents working in thi
 
 A task is **done** when:
 
-1. Scope matches the active plan only (no drive-by refactors).
-2. `npm run validate` exits 0 (Plan 05+).
-3. For Plan 03+: `npm run test:determinism` exits 0.
-4. For Plan 04+: `npm run test:e2e` and `npm run test:e2e:prod` exit 0.
-5. Browser smoke check passes when UI/audio/controls were touched.
-6. Report written to `.logs/<plan-id>.md` if the plan requires it.
-7. One focused commit with a clear message (unless the plan says otherwise).
+1. Scope matches the task only (no drive-by refactors).
+2. The proportionate checks pass: `npm run check` plus the smallest relevant gameplay or browser gate.
+3. Full `npm run validate` exits 0 when the task is an integration or release handoff.
+4. Browser smoke check passes when UI/audio/controls were touched.
+5. One focused commit with a clear message (unless the task says otherwise).
 
 ## Upstream conventions
 

@@ -13,10 +13,4 @@ describe( 'createPlatform', () => {
 		const platform = createPlatform( /** @type {ImportMetaEnv} */ ( /** @type {unknown} */ ( { MODE: 'standalone', VITE_MOCK_PLATFORM: 'true' } ) ) );
 		expect( platform ).toBeInstanceOf( MockPlatform );
 	} );
-
-	it( 'uses standalone adapter for portal modes until SDK integration', () => {
-		const poki = createPlatform( /** @type {ImportMetaEnv} */ ( /** @type {unknown} */ ( { MODE: 'poki' } ) ) );
-		expect( poki ).toBeInstanceOf( StandalonePlatform );
-		expect( /** @type {StandalonePlatform} */ ( poki ).variant ).toBe( 'poki' );
-	} );
 } );

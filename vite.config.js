@@ -3,10 +3,10 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const rootDir = fileURLToPath( new URL( '.', import.meta.url ) );
-const BUILD_VARIANTS = [ 'standalone', 'poki', 'crazygames' ];
+const BUILD_VARIANT = 'standalone';
 
-export default defineConfig( ( { mode } ) => {
-	const variant = BUILD_VARIANTS.includes( mode ) ? mode : 'standalone';
+export default defineConfig( () => {
+	const variant = BUILD_VARIANT;
 
 	return {
 		base: './',
