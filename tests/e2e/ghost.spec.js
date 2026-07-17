@@ -231,7 +231,6 @@ test.describe( 'ghost', () => {
 
 		const game = new GamePage( page );
 		await game.open();
-		await game.setInput( FULL_THROTTLE );
 
 		await page.keyboard.down( 'r' );
 		await game.step( 1 );
@@ -239,18 +238,33 @@ test.describe( 'ghost', () => {
 
 		let state = await game.getState();
 		let ghost = await page.evaluate( () => window.__GAME_DEBUG__.getGhostInfo() );
-		expect( state.lap.currentTime ).toBeCloseTo( 1.2 + 1 / 60, 2 );
-		expect( ghost.playTime ).toBeCloseTo( state.lap.currentTime, 3 );
-		expect( state.vehicle.position[ 2 ] ).toBeCloseTo( ghost.position.z, 0 );
-		expect( state.vehicle.speed ).toBeGreaterThan( 15 );
-		expect( state.vehicle.speed ).toBeLessThan( 21 );
-		expect( ghost.recorderActive ).toBe( true );
+		expect( state.lap.currentTime ).toBe( 0 );
+		expect( state.vehicle.speed ).toBeLessThan( 0.1 );
+		expect( ghost.visible ).toBe( false );
+		expect( ghost.recorderActive ).toBe( false );
 
 		await game.step( 6 );
 		state = await game.getState();
 		ghost = await page.evaluate( () => window.__GAME_DEBUG__.getGhostInfo() );
+		expect( state.lap.currentTime ).toBe( 0 );
+		expect( state.vehicle.speed ).toBeLessThan( 0.1 );
+		expect( ghost.visible ).toBe( false );
+
+		await game.setInput( FULL_THROTTLE );
+		await game.step( 1 );
+		state = await game.getState();
+		ghost = await page.evaluate( () => window.__GAME_DEBUG__.getGhostInfo() );
+		expect( state.lap.currentTime ).toBeCloseTo( 1.2 + 1 / 60, 2 );
+		expect( ghost.playTime ).toBeCloseTo( state.lap.currentTime, 3 );
+		expect( ghost.visible ).toBe( true );
+		expect( ghost.recorderActive ).toBe( true );
+		expect( state.vehicle.position[ 2 ] ).toBeCloseTo( ghost.position.z, 0 );
 		expect( state.vehicle.speed ).toBeGreaterThan( 15 );
 		expect( state.vehicle.speed ).toBeLessThan( 21 );
+
+		await game.step( 6 );
+		state = await game.getState();
+		ghost = await page.evaluate( () => window.__GAME_DEBUG__.getGhostInfo() );
 		expect( Math.abs( state.vehicle.position[ 2 ] - ghost.position.z ) ).toBeLessThan( 1 );
 
 		await game.step( 10 );

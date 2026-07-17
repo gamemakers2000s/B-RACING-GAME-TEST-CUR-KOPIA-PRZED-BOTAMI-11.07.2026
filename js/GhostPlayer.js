@@ -305,6 +305,11 @@ export class GhostPlayer {
 		return this._syncMode === 'lap';
 	}
 
+	/** Hide the visual without dropping the loaded PB or changing its playhead. */
+	hide() {
+		this.car.setVisible( false );
+	}
+
 	/** Drop the current ghost immediately (used before swapping in a new PB). */
 	clear() {
 		this._poses = [];

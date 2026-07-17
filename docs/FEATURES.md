@@ -22,7 +22,7 @@ Storage namespace: `racing.*` in normal play, `racing.test.*` when `?test=1` —
 - Persists best lap: `racing[.test].bestLap.{trackId}`
 - Persists PB splits: `racing[.test].splits.{trackId}` = `{ sectors, cumulative }`
 - HUD: `#lap-timer` panel (top-left). Dom built inside `LapTimer` (not a `js/ui/` class).
-- **R key:** practice reset to ghost/PB state **0.8 s before finish** (pose + normal race drive). Requires a stored PB ghost longer than 0.8 s; otherwise no-op. Arms finish approach (CPs cleared). Not the same as debug Reset best.
+- **R key:** practice reset stages the player at the ghost/PB pose **0.8 s before finish**. Until the player gives driving input, the timer stays at zero, the ghost remains hidden, and the car is stationary. Requires a stored PB ghost longer than 0.8 s; otherwise no-op. Not the same as debug Reset best.
 
 ## Checkpoints / sector times
 
@@ -77,7 +77,8 @@ Storage namespace: `racing.*` in normal play, `racing.test.*` when `?test=1` —
 ## Practice reset (R)
 
 - **Key:** `R` (edge-triggered; ignored while settings are open or a form field is focused).
-- With a stored ghost/PB longer than 0.8 s: always teleport to its pose at `lapTime − 0.8`, arm all checkpoints (finish-only), lap-sync the ghost to the same time, and seed the recorder with PB poses through that time.
+- With a stored ghost/PB longer than 0.8 s: teleport to its pose at `lapTime − 0.8`, but wait stationary with timer `0:00.00` and the ghost hidden.
+- On the first driving input: restore the PB pace, arm all checkpoints (finish-only), set the timer and ghost playhead to `lapTime − 0.8`, show the lap-synced ghost, and seed the recorder with PB poses through that time.
 - The player's linear and rolling angular velocity are reconstructed from a short local window of PB poses. `linearSpeed` is set to the matching drive scale so normal drive maintains that pace without stacking a second "turbo" velocity or accelerating from rest.
 - Implausible stored pose jumps above the vehicle's nominal maximum speed are capped during playback and momentum reconstruction. Normal PB motion remains sampled exactly.
 - Without a PB recording, or when its duration is ≤ 0.8 s: no-op.

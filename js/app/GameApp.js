@@ -113,6 +113,13 @@ export class GameApp {
 		this.trackCellCount = TRACK_CELLS.length;
 		/** @type {boolean} */
 		this._rKeyHeld = false;
+		/** @type {{
+		 *   approachTime: number,
+		 *   pose: import('../GhostRecorder.js').GhostPose,
+		 *   motion: { velocity: { x: number, y: number, z: number }, yawRate: number },
+		 *   seed: import('../GhostRecorder.js').GhostPose[],
+		 * } | null} */
+		this._practiceResetPending = null;
 
 		/** @type {import('../Audio.js').GameAudio | null} */
 		this.audio = null;
@@ -379,6 +386,7 @@ export class GameApp {
 
 	/** Clear best lap, medals, and stored ghost (debug). */
 	resetBestLap() {
+		this._practiceResetPending = null;
 		this.lapTimer?.clearBest();
 		this.ghostRecorder?.reset();
 		if ( this._ghostStorageKey ) clearGhostRecording( this._ghostStorageKey );
@@ -404,6 +412,10 @@ export class GameApp {
 			return;
 		}
 		this.ghostPlayer?.reload();
+		if ( this._practiceResetPending ) {
+			this.ghostPlayer?.hide();
+			return;
+		}
 		if ( this.lapTimer?.running && this.ghostRecorder && this.vehicle ) {
 			if ( ! this.ghostRecorder.isActive() ) {
 				this.ghostRecorder.begin( this.vehicle );
@@ -444,6 +456,7 @@ export class GameApp {
 	restart() {
 		const wasPaused = this.paused;
 
+		this._practiceResetPending = null;
 		this.pause();
 		this.clock.stop();
 		this.clock.reset();
@@ -467,6 +480,7 @@ export class GameApp {
 	}
 
 	teleportToSpawn() {
+		this._practiceResetPending = null;
 		this._applySpawnToVehicle();
 		this._resetSphereBody();
 	}
@@ -502,13 +516,38 @@ export class GameApp {
 		const motion = this.ghostPlayer.sampleMotionAt( approachTime );
 		if ( ! pose || ! motion ) return;
 
-		this._applyPoseToVehicle( pose, motion );
-		this.lapTimer.armFinishApproach( approachTime );
-		clearSplitToast();
+		const stoppedMotion = {
+			velocity: { x: 0, y: 0, z: 0 },
+			yawRate: 0,
+		};
+		this._practiceResetPending = {
+			approachTime,
+			pose,
+			motion,
+			seed: this.ghostPlayer.getPosesUpTo( approachTime ),
+		};
 
-		const seed = this.ghostPlayer.getPosesUpTo( approachTime );
-		this.ghostRecorder?.beginWithSeed( seed );
-		this.ghostPlayer.syncToLapTime( approachTime );
+		this._applyPoseToVehicle( pose, stoppedMotion );
+		this.lapTimer.softResetToStart();
+		this.ghostRecorder?.reset();
+		this.ghostPlayer.hide();
+		clearSplitToast();
+	}
+
+	_startPendingPracticeReset() {
+		const pending = this._practiceResetPending;
+		if ( ! pending ) return;
+		this._practiceResetPending = null;
+
+		this._applyPoseToVehicle( pending.pose, pending.motion );
+		this.lapTimer.armFinishApproach( pending.approachTime );
+		if ( this._isGhostEnabled() ) {
+			this.ghostRecorder?.beginWithSeed( pending.seed );
+			this.ghostPlayer?.syncToLapTime( pending.approachTime );
+		} else {
+			this.ghostRecorder?.reset();
+			this.ghostPlayer?.hide();
+		}
 	}
 
 	/**
@@ -662,6 +701,10 @@ export class GameApp {
 		this._pollPracticeResetKey();
 
 		const input = this.controls.update();
+		const hasInput = input.touchActive || Math.abs( input.x ) > 0.05 || Math.abs( input.z ) > 0.05;
+		if ( this._practiceResetPending && hasInput ) {
+			this._startPendingPracticeReset();
+		}
 
 		updateWorld( this.world, this.contactListener, dt );
 		this.vehicle.update( dt, input );
@@ -683,7 +726,6 @@ export class GameApp {
 			this.audio.update( dt, this.vehicle.linearSpeed / MAX_SPEED, input.z, this.vehicle.driftIntensity );
 		}
 
-		const hasInput = input.touchActive || Math.abs( input.x ) > 0.05 || Math.abs( input.z ) > 0.05;
 		const lapResult = this.lapTimer.update( dt, this.vehicle.spherePos, hasInput );
 		const ghostOn = this._isGhostEnabled();
 
@@ -710,7 +752,9 @@ export class GameApp {
 				this.ghostRecorder.sample( this.vehicle, this.lapTimer.currentLapTime );
 			}
 
-			if ( this.lapTimer.running ) {
+			if ( this._practiceResetPending ) {
+				this.ghostPlayer?.hide();
+			} else if ( this.lapTimer.running ) {
 				if ( this.ghostPlayer?.isLapSynced() ) {
 					this.ghostPlayer.syncToLapTime( this.lapTimer.currentLapTime );
 				} else {
