@@ -35,6 +35,7 @@ const VEHICLE_SPHERE_RADIUS = 0.5;
 const WORLD_SPEED_PER_DRIVE_UNIT = 12.5;
 const MAX_REVERSE_SPEED = MAX_SPEED / 3;
 const MAX_GHOST_PLAYBACK_SPEED = MAX_SPEED * WORLD_SPEED_PER_DRIVE_UNIT;
+const STOPPED_VEHICLE_INPUT = Object.freeze( { x: 0, z: 0, touchActive: false } );
 
 export class GameApp {
 
@@ -118,6 +119,7 @@ export class GameApp {
 		 *   pose: import('../GhostRecorder.js').GhostPose,
 		 *   motion: { velocity: { x: number, y: number, z: number }, yawRate: number },
 		 *   seed: import('../GhostRecorder.js').GhostPose[],
+		 *   inputArmed: boolean,
 		 * } | null} */
 		this._practiceResetPending = null;
 
@@ -525,6 +527,7 @@ export class GameApp {
 			pose,
 			motion,
 			seed: this.ghostPlayer.getPosesUpTo( approachTime ),
+			inputArmed: false,
 		};
 
 		this._applyPoseToVehicle( pose, stoppedMotion );
@@ -540,7 +543,9 @@ export class GameApp {
 		this._practiceResetPending = null;
 
 		this._applyPoseToVehicle( pending.pose, pending.motion );
-		this.lapTimer.armFinishApproach( pending.approachTime );
+		this.lapTimer.armFinishApproach( pending.approachTime, {
+			suppressLapToast: true,
+		} );
 		if ( this._isGhostEnabled() ) {
 			this.ghostRecorder?.beginWithSeed( pending.seed );
 			this.ghostPlayer?.syncToLapTime( pending.approachTime );
@@ -702,12 +707,17 @@ export class GameApp {
 
 		const input = this.controls.update();
 		const hasInput = input.touchActive || Math.abs( input.x ) > 0.05 || Math.abs( input.z ) > 0.05;
-		if ( this._practiceResetPending && hasInput ) {
-			this._startPendingPracticeReset();
+		if ( this._practiceResetPending ) {
+			if ( ! hasInput ) {
+				this._practiceResetPending.inputArmed = true;
+			} else if ( this._practiceResetPending.inputArmed ) {
+				this._startPendingPracticeReset();
+			}
 		}
+		const vehicleInput = this._practiceResetPending ? STOPPED_VEHICLE_INPUT : input;
 
 		updateWorld( this.world, this.contactListener, dt );
-		this.vehicle.update( dt, input );
+		this.vehicle.update( dt, vehicleInput );
 		this.speedometer?.update( dt, this.vehicle.sphereVel );
 
 		this.dirLight.position.set(
@@ -723,10 +733,11 @@ export class GameApp {
 		this.driftMarks.update( dt, this.vehicle );
 
 		if ( this.audio ) {
-			this.audio.update( dt, this.vehicle.linearSpeed / MAX_SPEED, input.z, this.vehicle.driftIntensity );
+			this.audio.update( dt, this.vehicle.linearSpeed / MAX_SPEED, vehicleInput.z, this.vehicle.driftIntensity );
 		}
 
-		const lapResult = this.lapTimer.update( dt, this.vehicle.spherePos, hasInput );
+		const lapHasInput = this._practiceResetPending ? false : hasInput;
+		const lapResult = this.lapTimer.update( dt, this.vehicle.spherePos, lapHasInput );
 		const ghostOn = this._isGhostEnabled();
 
 		if ( ghostOn ) {

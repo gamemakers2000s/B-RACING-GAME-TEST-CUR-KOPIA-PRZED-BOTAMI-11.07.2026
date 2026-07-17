@@ -177,6 +177,7 @@ export class LapTimer {
 		this.lastLap = null;
 		this.currentLapTime = 0;
 		this.running = false;
+		this.suppressNextLapToast = false;
 
 		this.lineCenter = new THREE.Vector3();
 		this.lineForward = new THREE.Vector3( 0, 0, 1 );
@@ -392,6 +393,7 @@ export class LapTimer {
 		this.currentLapTime = 0;
 		this.lastLap = null;
 		this.running = false;
+		this.suppressNextLapToast = false;
 		this._resetLapProgress();
 		this._updateDisplay();
 	}
@@ -400,6 +402,7 @@ export class LapTimer {
 	softResetToStart() {
 		this.currentLapTime = 0;
 		this.running = false;
+		this.suppressNextLapToast = false;
 		this._resetLapProgress();
 		this._updateDisplay();
 	}
@@ -407,11 +410,13 @@ export class LapTimer {
 	/**
 	 * Arm timer near finish so the player only needs to cross the line.
 	 * @param {number} elapsed
+	 * @param {{ suppressLapToast?: boolean }} [options]
 	 */
-	armFinishApproach( elapsed ) {
+	armFinishApproach( elapsed, options = {} ) {
 		const t = Number.isFinite( elapsed ) ? Math.max( 0, elapsed ) : 0;
 		this.running = true;
 		this.currentLapTime = t;
+		this.suppressNextLapToast = Boolean( options.suppressLapToast );
 		this.nextCheckpointIndex = this.checkpointGates.length;
 		this.sectorStartTime = t;
 		this.lapCumulativeSplits = this.bestCumulative.length
@@ -451,6 +456,8 @@ export class LapTimer {
 
 	completeLap() {
 		const lapTime = this.currentLapTime;
+		const suppressLapToast = this.suppressNextLapToast;
+		this.suppressNextLapToast = false;
 		const splits = this.lapCumulativeSplits.slice();
 		const sectors = this.lapSectorSplits.slice();
 		// Final sector to finish line.
@@ -488,7 +495,7 @@ export class LapTimer {
 			if ( unlocked.length ) showMedalToasts( unlocked );
 		}
 
-		if ( this.shouldShowSplitToasts() ) {
+		if ( this.shouldShowSplitToasts() && ! suppressLapToast ) {
 			showLapSplitToast( {
 				lapTime,
 				docked: this.isSplitToastsDocked(),

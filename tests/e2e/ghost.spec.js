@@ -2,6 +2,7 @@ import { test, expect } from '../helpers/test.js';
 import { GamePage } from '../helpers/GamePage.js';
 
 const GHOST_KEY = 'racing.test.ghost.default';
+const BEST_KEY = 'racing.test.bestLap.default';
 const FULL_THROTTLE = {
 	steer: 0,
 	throttle: 1,
@@ -225,12 +226,18 @@ test.describe( 'ghost', () => {
 	} );
 
 	test( 'practice reset restores PB pose, lap time, and rolling pace without turbo', async ( { page } ) => {
-		await page.addInitScript( ( { key, payload } ) => {
-			localStorage.setItem( key, payload );
-		}, { key: GHOST_KEY, payload: buildPracticeResetGhostPayload( 40 ) } );
+		await page.addInitScript( ( { ghostKey, bestKey, payload } ) => {
+			localStorage.setItem( ghostKey, payload );
+			localStorage.setItem( bestKey, '2' );
+		}, {
+			ghostKey: GHOST_KEY,
+			bestKey: BEST_KEY,
+			payload: buildPracticeResetGhostPayload( 40 ),
+		} );
 
 		const game = new GamePage( page );
 		await game.open();
+		await game.setInput( FULL_THROTTLE );
 
 		await page.keyboard.down( 'r' );
 		await game.step( 1 );
@@ -242,6 +249,12 @@ test.describe( 'ghost', () => {
 		expect( state.vehicle.speed ).toBeLessThan( 0.1 );
 		expect( ghost.visible ).toBe( false );
 		expect( ghost.recorderActive ).toBe( false );
+		const timerText = await page.evaluate( () => ( {
+			current: document.querySelector( '#lap-timer .current' )?.textContent,
+			best: document.querySelector( '#lap-timer .best' )?.textContent,
+		} ) );
+		expect( timerText.current ).toBe( '0:00.00' );
+		expect( timerText.best ).toBe( '0:02.00' );
 
 		await game.step( 6 );
 		state = await game.getState();
@@ -249,6 +262,11 @@ test.describe( 'ghost', () => {
 		expect( state.lap.currentTime ).toBe( 0 );
 		expect( state.vehicle.speed ).toBeLessThan( 0.1 );
 		expect( ghost.visible ).toBe( false );
+
+		await game.clearInput();
+		await game.step( 1 );
+		state = await game.getState();
+		expect( state.lap.currentTime ).toBe( 0 );
 
 		await game.setInput( FULL_THROTTLE );
 		await game.step( 1 );
@@ -272,5 +290,6 @@ test.describe( 'ghost', () => {
 		expect( state.lap.number ).toBe( 2 );
 		expect( state.lap.lastTime ).toBeGreaterThan( 1.2 );
 		expect( state.lap.lastTime ).toBeLessThan( 2 );
+		expect( await page.getByTestId( 'lap-toast' ).count() ).toBe( 0 );
 	} );
 } );
