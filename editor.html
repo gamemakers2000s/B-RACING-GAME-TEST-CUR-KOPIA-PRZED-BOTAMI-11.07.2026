@@ -137,6 +137,19 @@
 		<button id="btn-erase" title="Erase (2)" aria-label="Erase">
 			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg>
 		</button>
+		<button id="btn-checkpoint" title="Checkpoint (4)" aria-label="Checkpoint">
+			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16"/><path d="M20 4v16"/><path d="M4 12h16"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg>
+		</button>
+		<div class="separator"></div>
+		<select id="map-library" title="Map library" aria-label="Map library" style="max-width:9rem;height:2.25rem;border-radius:8px;border:1px solid rgba(0,0,0,0.12);padding:0 0.4rem;background:#fff;color:#1f2430;">
+			<option value="">Library…</option>
+		</select>
+		<button id="btn-save-map" class="action" title="Save map to library (DEV)" aria-label="Save map">
+			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+		</button>
+		<button id="btn-download-map" class="action" title="Download map JSON" aria-label="Download map">
+			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+		</button>
 		<div class="separator"></div>
 		<button id="btn-play" class="action" title="Play track" aria-label="Play track">
 			<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
@@ -151,12 +164,18 @@
 
 	<script type="module">
 	import * as THREE from 'three';
-	import { ORIENT_DEG, CELL_RAW, GRID_SCALE, encodeCells, decodeCells } from './js/Track.js';
+	import { ORIENT_DEG, CELL_RAW, GRID_SCALE, TRACK_CELLS, encodeCells, decodeCells } from './js/Track.js';
 	import { ColorMapGLTFLoader } from './js/Loader.js';
 	import {
 		resolveQualityProfile,
 		applyRendererQuality,
 	} from './js/rendering/QualitySettings.js';
+	import {
+		loadTrackMap,
+		loadTrackIndex,
+		serializeTrackMap,
+		storeDraftTrackMap,
+	} from './js/maps/TrackMap.js';
 
 	const editorParams = new URLSearchParams( location.search );
 
@@ -193,7 +212,11 @@
 	// ─── State ────────────────────────────────────────────────
 
 	const grid = new Map(); // "gx,gz" → { type, orient, isFinish, mesh }
-	let tool = 'road'; // 'road', 'erase', 'pan'
+	/** @type {{ gx: number, gz: number, orient: number }[]} */
+	let checkpoints = [];
+	let currentTrackId = 'default';
+	let currentTrackName = 'Default';
+	let tool = 'road'; // 'road', 'erase', 'pan', 'checkpoint'
 
 	function cellKey( gx, gz ) { return gx + ',' + gz; }
 
@@ -260,6 +283,11 @@
 	ghostGroup.position.y = - 0.5;
 	ghostGroup.scale.setScalar( GRID_SCALE );
 	scene.add( ghostGroup );
+
+	const checkpointGroup = new THREE.Group();
+	checkpointGroup.position.y = - 0.5;
+	checkpointGroup.scale.setScalar( GRID_SCALE );
+	scene.add( checkpointGroup );
 	let ghostMesh = null;
 
 	// ─── Camera (orthographic, top-down) ──────────────────────
@@ -662,6 +690,88 @@
 
 	}
 
+	function rebuildCheckpointMarkers() {
+
+		while ( checkpointGroup.children.length > 0 ) {
+			checkpointGroup.remove( checkpointGroup.children[ 0 ] );
+		}
+
+		const postGeo = new THREE.BoxGeometry( 0.35, 2.2, 0.35 );
+		const beamGeo = new THREE.BoxGeometry( CELL_RAW * 0.85, 0.18, 0.18 );
+		const mat = new THREE.MeshStandardMaterial( {
+			color: 0xffcc33,
+			emissive: 0x664400,
+			metalness: 0.1,
+			roughness: 0.6,
+		} );
+
+		checkpoints.forEach( ( cp, index ) => {
+			const group = new THREE.Group();
+			const cx = ( cp.gx + 0.5 ) * CELL_RAW;
+			const cz = ( cp.gz + 0.5 ) * CELL_RAW;
+			group.position.set( cx, 0.5, cz );
+			const deg = ORIENT_DEG[ cp.orient ] || 0;
+			group.rotation.y = THREE.MathUtils.degToRad( deg );
+
+			const left = new THREE.Mesh( postGeo, mat );
+			left.position.set( - CELL_RAW * 0.38, 1.1, 0 );
+			const right = new THREE.Mesh( postGeo, mat );
+			right.position.set( CELL_RAW * 0.38, 1.1, 0 );
+			const beam = new THREE.Mesh( beamGeo, mat );
+			beam.position.set( 0, 2.0, 0 );
+			group.add( left, right, beam );
+
+			const canvas = document.createElement( 'canvas' );
+			canvas.width = 64;
+			canvas.height = 64;
+			const ctx = canvas.getContext( '2d' );
+			ctx.fillStyle = '#1f2430';
+			ctx.fillRect( 0, 0, 64, 64 );
+			ctx.fillStyle = '#ffcc33';
+			ctx.font = 'bold 36px sans-serif';
+			ctx.textAlign = 'center';
+			ctx.textBaseline = 'middle';
+			ctx.fillText( String( index + 1 ), 32, 34 );
+			const label = new THREE.Sprite( new THREE.SpriteMaterial( {
+				map: new THREE.CanvasTexture( canvas ),
+				depthTest: false,
+			} ) );
+			label.scale.set( 2.2, 2.2, 1 );
+			label.position.set( 0, 3.2, 0 );
+			group.add( label );
+
+			checkpointGroup.add( group );
+		} );
+
+	}
+
+	function toggleCheckpoint( gx, gz ) {
+
+		const cell = grid.get( cellKey( gx, gz ) );
+		if ( ! cell || cell.isFinish ) {
+			showToast( 'Place checkpoints on road cells' );
+			return;
+		}
+
+		const existing = checkpoints.findIndex( ( cp ) => cp.gx === gx && cp.gz === gz );
+		if ( existing >= 0 ) {
+			checkpoints.splice( existing, 1 );
+		} else {
+			checkpoints.push( { gx, gz, orient: cell.orient } );
+		}
+		rebuildCheckpointMarkers();
+		save();
+
+	}
+
+	function removeCheckpointsAt( gx, gz ) {
+
+		const before = checkpoints.length;
+		checkpoints = checkpoints.filter( ( cp ) => ! ( cp.gx === gx && cp.gz === gz ) );
+		if ( checkpoints.length !== before ) rebuildCheckpointMarkers();
+
+	}
+
 	function eraseRoad( gx, gz ) {
 
 		const key = cellKey( gx, gz );
@@ -673,6 +783,7 @@
 
 		if ( cell.mesh ) trackGroup.remove( cell.mesh );
 		grid.delete( key );
+		removeCheckpointsAt( gx, gz );
 
 		// Re-resolve neighbors
 		resolveCell( gx, gz - 1 );
@@ -693,6 +804,8 @@
 		}
 
 		grid.clear();
+		checkpoints = [];
+		rebuildCheckpointMarkers();
 		placeFinish();
 		save();
 
@@ -842,47 +955,177 @@
 
 	// ─── Persistence ──────────────────────────────────────────
 
-	function save() {
+	function buildTrackMapPayload( id = currentTrackId, name = currentTrackName ) {
 
-		const arr = [];
-		for ( const [ key, cell ] of grid ) {
-
-			const [ gx, gz ] = key.split( ',' ).map( Number );
-			arr.push( [ gx, gz, cell.type, cell.orient ] );
-
-		}
-
-		const encoded = encodeCells( arr );
-		localStorage.setItem( 'racing-editor-cells', encoded );
+		return {
+			id,
+			name,
+			cells: getCellsArray(),
+			checkpoints: checkpoints.map( ( cp ) => ( { gx: cp.gx, gz: cp.gz, orient: cp.orient } ) ),
+		};
 
 	}
 
-	function loadSaved() {
+	function save() {
+
+		const arr = getCellsArray();
+		const encoded = encodeCells( arr );
+		localStorage.setItem( 'racing-editor-cells', encoded );
+		localStorage.setItem( 'racing-editor-checkpoints', JSON.stringify( checkpoints ) );
+		localStorage.setItem( 'racing-editor-track-id', currentTrackId );
+		localStorage.setItem( 'racing-editor-track-name', currentTrackName );
+
+	}
+
+	function applyCellsArray( arr ) {
+
+		for ( const [ , cell ] of grid ) {
+			if ( cell.mesh ) trackGroup.remove( cell.mesh );
+		}
+		grid.clear();
+
+		for ( const [ gx, gz, type, orient ] of arr ) {
+			const isFinish = ( type === 'track-finish' );
+			const cell = { type, orient, isFinish, mesh: null };
+			grid.set( cellKey( gx, gz ), cell );
+			placeMesh( gx, gz, cell );
+		}
+
+	}
+
+	function applyTrackMap( map ) {
+
+		currentTrackId = map.id;
+		currentTrackName = map.name;
+		applyCellsArray( map.cells );
+		checkpoints = ( map.checkpoints || [] ).map( ( cp ) => ( {
+			gx: cp.gx,
+			gz: cp.gz,
+			orient: cp.orient,
+		} ) );
+		rebuildCheckpointMarkers();
+		save();
+
+	}
+
+	function loadCellsFromEncoded( encoded ) {
+
+		const arr = decodeCells( encoded );
+		applyCellsArray( arr );
+		try {
+			const rawCp = localStorage.getItem( 'racing-editor-checkpoints' );
+			checkpoints = rawCp ? JSON.parse( rawCp ) : [];
+			if ( ! Array.isArray( checkpoints ) ) checkpoints = [];
+		} catch {
+			checkpoints = [];
+		}
+		currentTrackId = localStorage.getItem( 'racing-editor-track-id' ) || 'default';
+		currentTrackName = localStorage.getItem( 'racing-editor-track-name' ) || 'Default';
+		rebuildCheckpointMarkers();
+
+	}
+
+	async function loadSaved() {
 
 		const params = new URLSearchParams( window.location.search );
+		const trackParam = params.get( 'track' );
 		const mapParam = params.get( 'map' );
-		const encoded = mapParam || localStorage.getItem( 'racing-editor-cells' );
 
-		if ( ! encoded ) return;
+		if ( trackParam ) {
+			const map = await loadTrackMap( trackParam );
+			if ( map ) {
+				applyTrackMap( map );
+				return;
+			}
+		}
+
+		if ( mapParam ) {
+			try {
+				loadCellsFromEncoded( mapParam );
+				return;
+			} catch ( e ) {
+				console.warn( 'Failed to load map param', e );
+			}
+		}
+
+		const encoded = localStorage.getItem( 'racing-editor-cells' );
+		if ( encoded ) {
+			try {
+				loadCellsFromEncoded( encoded );
+				return;
+			} catch ( e ) {
+				console.warn( 'Failed to load saved map', e );
+			}
+		}
+
+		const defaultMap = await loadTrackMap( 'default' );
+		if ( defaultMap ) {
+			applyTrackMap( defaultMap );
+			return;
+		}
+
+		applyCellsArray( TRACK_CELLS );
+		checkpoints = [];
+		rebuildCheckpointMarkers();
+
+	}
+
+	async function refreshLibrarySelect() {
+
+		const select = document.getElementById( 'map-library' );
+		const list = await loadTrackIndex();
+		const current = select.value;
+		select.innerHTML = '<option value="">Library…</option>';
+		for ( const entry of list ) {
+			const opt = document.createElement( 'option' );
+			opt.value = entry.id;
+			opt.textContent = entry.name;
+			select.appendChild( opt );
+		}
+		if ( current && list.some( ( e ) => e.id === current ) ) select.value = current;
+		else if ( list.some( ( e ) => e.id === currentTrackId ) ) select.value = currentTrackId;
+
+	}
+
+	async function saveMapToLibrary() {
+
+		const id = window.prompt( 'Track id (letters, numbers, - _)', currentTrackId || 'custom' );
+		if ( ! id ) return;
+		const name = window.prompt( 'Track name', currentTrackName || id ) || id;
+		const payload = buildTrackMapPayload( id.trim(), name.trim() );
+		currentTrackId = payload.id;
+		currentTrackName = payload.name;
 
 		try {
-
-			const arr = decodeCells( encoded );
-
-			for ( const [ gx, gz, type, orient ] of arr ) {
-
-				const isFinish = ( type === 'track-finish' );
-				const cell = { type, orient, isFinish, mesh: null };
-				grid.set( cellKey( gx, gz ), cell );
-				placeMesh( gx, gz, cell );
-
+			const res = await fetch( '/__save-map', {
+				method: 'POST',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify( payload ),
+			} );
+			if ( res.ok ) {
+				showToast( `Saved ${ payload.id }.json` );
+				await refreshLibrarySelect();
+				save();
+				return;
 			}
-
-		} catch ( e ) {
-
-			console.warn( 'Failed to load saved map', e );
-
+			showToast( 'DEV save unavailable — downloading JSON' );
+		} catch {
+			showToast( 'DEV save unavailable — downloading JSON' );
 		}
+		downloadMapJson( payload );
+
+	}
+
+	function downloadMapJson( payload = buildTrackMapPayload() ) {
+
+		const blob = new Blob( [ serializeTrackMap( payload ) + '\n' ], { type: 'application/json' } );
+		const url = URL.createObjectURL( blob );
+		const a = document.createElement( 'a' );
+		a.href = url;
+		a.download = `${ payload.id || 'track' }.json`;
+		a.click();
+		URL.revokeObjectURL( url );
+		showToast( `Downloaded ${ a.download }` );
 
 	}
 
@@ -905,6 +1148,7 @@
 	const btnRoad = document.getElementById( 'btn-road' );
 	const btnErase = document.getElementById( 'btn-erase' );
 	const btnPan = document.getElementById( 'btn-pan' );
+	const btnCheckpoint = document.getElementById( 'btn-checkpoint' );
 
 	function selectTool( t ) {
 
@@ -912,8 +1156,9 @@
 		btnRoad.classList.toggle( 'active', t === 'road' );
 		btnErase.classList.toggle( 'active', t === 'erase' );
 		btnPan.classList.toggle( 'active', t === 'pan' );
+		btnCheckpoint.classList.toggle( 'active', t === 'checkpoint' );
 
-		if ( t === 'pan' ) clearGhost();
+		if ( t === 'pan' || t === 'checkpoint' ) clearGhost();
 
 		updateCursor();
 
@@ -922,6 +1167,7 @@
 	btnRoad.addEventListener( 'click', () => selectTool( 'road' ) );
 	btnErase.addEventListener( 'click', () => selectTool( 'erase' ) );
 	btnPan.addEventListener( 'click', () => selectTool( 'pan' ) );
+	btnCheckpoint.addEventListener( 'click', () => selectTool( 'checkpoint' ) );
 
 	document.getElementById( 'toolbar' ).addEventListener( 'pointerenter', clearGhost );
 
@@ -948,9 +1194,30 @@
 
 		}
 
-		const encoded = encodeCells( getCellsArray() );
-		window.open( 'index.html?map=' + encoded, '_blank' );
+		const payload = buildTrackMapPayload();
+		storeDraftTrackMap( payload );
+		window.open( 'index.html?track=__draft__', '_blank' );
 
+	} );
+
+	document.getElementById( 'btn-save-map' ).addEventListener( 'click', () => {
+		void saveMapToLibrary();
+	} );
+
+	document.getElementById( 'btn-download-map' ).addEventListener( 'click', () => {
+		downloadMapJson();
+	} );
+
+	document.getElementById( 'map-library' ).addEventListener( 'change', async ( e ) => {
+		const id = e.target.value;
+		if ( ! id ) return;
+		const map = await loadTrackMap( id );
+		if ( ! map ) {
+			showToast( 'Failed to load map' );
+			return;
+		}
+		applyTrackMap( map );
+		showToast( `Loaded ${ map.name }` );
 	} );
 
 	document.getElementById( 'btn-clear' ).addEventListener( 'click', () => {
@@ -1068,6 +1335,14 @@
 		}
 
 		if ( e.button === 0 ) {
+
+			if ( tool === 'checkpoint' ) {
+
+				const cell = screenToGrid( e.clientX, e.clientY );
+				if ( cell ) toggleCheckpoint( cell.gx, cell.gz );
+				return;
+
+			}
 
 			if ( tool === 'erase' ) {
 
@@ -1228,6 +1503,10 @@
 
 			selectTool( 'pan' );
 
+		} else if ( e.key === '4' ) {
+
+			selectTool( 'checkpoint' );
+
 		}
 
 	} );
@@ -1246,7 +1525,8 @@
 	// ─── Init & render loop ───────────────────────────────────
 
 	await loadModels();
-	loadSaved();
+	await loadSaved();
+	await refreshLibrarySelect();
 
 	// Start with a finish cell if the grid is empty
 	if ( grid.size === 0 ) {
@@ -1266,6 +1546,8 @@
 
 	window.__editorGetCellCount = () => grid.size;
 	window.__editorEncodeMap = () => encodeCells( getCellsArray() );
+	window.__editorGetCheckpoints = () => checkpoints.slice();
+	window.__editorGetTrackId = () => currentTrackId;
 
 	</script>
 </body>

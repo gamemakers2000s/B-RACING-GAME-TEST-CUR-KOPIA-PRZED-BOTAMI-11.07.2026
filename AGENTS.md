@@ -37,23 +37,26 @@ Canonical instructions for Cursor, Codex, and other coding agents working in thi
 
 1. `README.md` — quick start and layout
 2. `AGENTS.md` (this file)
-3. `CODEX_HANDOFF.md`
-4. `docs/ARCHITECTURE.md`
-5. `docs/TESTING.md`
+3. `docs/ARCHITECTURE.md`
+4. `docs/FEATURES.md`
+5. `docs/UI.md`
+6. `docs/DEBUG-API.md`
+7. `docs/TESTING.md`
+8. `CODEX_HANDOFF.md` — short status pointer (optional)
 
 ## Required workflow
 
 - Start with `npm run check`, then run the smallest gameplay/browser gate that covers the changed area.
 - Run full `npm run validate` before a release or integration handoff; do not use it as the default loop after each small edit.
 - After visual changes, capture a screenshot in `test-results/screenshots/` when useful for review.
-- After gameplay changes, add or extend a Playwright scenario.
+- After gameplay changes, add or extend a Playwright scenario (see feature → spec map in `docs/FEATURES.md`).
 - After fixing a bug, add a regression test.
 - Do not change golden artifacts without reviewing the diff.
 - Integrate platform SDKs only under `js/platform/` — gameplay must use `PlatformAdapter`.
 
 ## Do not change without an explicit task
 
-- Gameplay loop (`js/main.js` orchestration)
+- Gameplay loop orchestration in `js/main.js` (bootstrap only — prefer `GameApp` for loop/feature work)
 - Physics (`js/Physics.js`, crashcat colliders)
 - Vehicle behaviour (`js/Vehicle.js`)
 - Controls (`js/Controls.js`)
@@ -61,10 +64,12 @@ Canonical instructions for Cursor, Codex, and other coding agents working in thi
 - Track layout logic (`js/Track.js`)
 - Dependency versions (unless the active plan requires it)
 
+**Not frozen** (edit when the task targets them): `js/app/GameApp.js`, `LapTimer.js`, ghost modules, `TrackMedals.js`, `js/ui/*`, `js/settings/*`.
+
 ## Forbidden without a dedicated plan
 
 - Portal / platform SDK integration wired into gameplay
-- Debug globals or cheat APIs exposed on `window`
+- **New** debug globals or cheat APIs on `window` (existing `__GAME_DEBUG__` / `__GAME_READY__` under test/debug are allowed)
 - Mass TypeScript migration of game files
 - Disabling `checkJs`, whole-file `@ts-ignore`, or repo-wide ESLint ignores
 
@@ -80,4 +85,4 @@ A task is **done** when:
 
 ## Upstream conventions
 
-See `docs/UPSTREAM-CONVENTIONS.md` and `CLAUDE.md` for GridMap scale, collider rules, and module layout.
+See `docs/UPSTREAM-CONVENTIONS.md` for GridMap scale, collider rules, and module layout.

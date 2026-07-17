@@ -15,7 +15,7 @@ Use `npm run check` in the normal edit loop, then run the smallest relevant test
 
 1. `npm run validate:base` — typecheck, lint, unit tests, production-source CDN scan, and **one** standalone build
 2. `npm run test:determinism:reuse` — fixed-step replay, pause, restart, storage isolation, and production preview (reuses build from step 1)
-3. `npm run test:e2e:prod:reuse` — 22 preview E2E tests (reuses build from step 1)
+3. `npm run test:e2e:prod:reuse` — Playwright E2E on preview (reuses build from step 1; currently **33** tests in 11 files — confirm with `npx playwright test --list`)
 4. `npm run check:size` — build size vs `config/build-budgets.json`
 
 ### Public vs internal commands
@@ -51,7 +51,7 @@ npm run validate:base
 | `npm run test:e2e` | Full Playwright E2E suite against dev server |
 | `npm run test:e2e:headed` | E2E with visible browser |
 | `npm run test:e2e:ui` | Playwright UI mode |
-| `npm run test:e2e:prod` | Fresh build + preview E2E (22 tests) |
+| `npm run test:e2e:prod` | Fresh build + preview E2E |
 | `npm run test:e2e:prod:reuse` | Preview E2E only (requires prior build) |
 | `npm run build:standalone` | Production build to `dist/standalone/` |
 | `npm run check:size` | Gzip/dir size report vs budgets |
@@ -62,6 +62,18 @@ npm run validate:base
 | `npm run check` | typecheck + lint + test:unit |
 | `npm run validate` | Full gate (see above) |
 | `npm run validate:base` | check + check:no-cdn + build |
+
+## Feature specs (index)
+
+| Spec / unit | Covers |
+|-------------|--------|
+| `tests/e2e/ghost.spec.js` | Best-lap ghost load / lap-sync / restart |
+| `tests/e2e/speedometer.spec.js` | Units, persistence, layout vs editor link |
+| `tests/unit/GhostRecorder.test.js` | Encode/decode, PB-only persist |
+| `tests/unit/TrackMedals.test.js` | Thresholds, unlock list order |
+| `tests/unit/MedalToast.test.js` | Toast render / queue start |
+
+Full feature contracts: `docs/FEATURES.md`.
 
 ## Browser checks (manual)
 
@@ -78,6 +90,8 @@ Required when changing rendering, audio, or controls:
 `@playwright/test` + Chromium. `npm run test:determinism` exercises the debug API and fixed-step scenario.
 
 Parallel workers default to `min(2, half of logical CPU cores)`. `PLAYWRIGHT_WORKERS` and `PLAYWRIGHT_MAX_WORKERS` are also capped at 2. `test:determinism` uses a single browser sequentially.
+
+Port `4173` must be free before Playwright starts its webServer (kill leftover Vite if needed).
 
 ## Policy
 

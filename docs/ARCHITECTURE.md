@@ -9,11 +9,19 @@ JavaScript port of Kenney Starter Kit Racing (Godot 4.6) using Three.js and cras
 | `index.html` | Game — loads `js/main.js` via Vite |
 | `editor.html` | Track editor — grid placement, exports map query param |
 
+## Bootstrap
+
+`js/main.js` → `parseRuntimeMode()` → `createPlatform()` → `GameApp.init()` / `start()`.
+
+`GameApp` (`js/app/GameApp.js`) owns scene setup, physics world, audio, render/sim loop, lap timer, ghost, HUD, and debug bridge. Do not treat `main.js` as the game loop owner.
+
 ## Module map (`js/`)
 
 | Module | Responsibility |
 |--------|----------------|
-| `main.js` | Scene, lights, load assets, physics world, game loop |
+| `main.js` | Bootstrap only |
+| `app/GameApp.js` | Scene, physics, loop, feature wiring |
+| `app/RuntimeMode.js` | URL flags, `storageKey()`, quality/test mode |
 | `Loader.js` | GLB loading |
 | `Track.js` | GridMap layout, piece placement, spawn |
 | `Physics.js` | Wall colliders, sphere body (crashcat) |
@@ -22,10 +30,22 @@ JavaScript port of Kenney Starter Kit Racing (Godot 4.6) using Three.js and cras
 | `Camera.js` | Chase camera |
 | `Particles.js` | Smoke trails |
 | `DriftMarks.js` | Tire marks on track |
-| `Audio.js` | Spatial mix, engine worklet, impacts, skid sample |
-| `EngineWorklet.js` | Procedural engine DSP (also copied to `public/js/`) |
+| `Audio.js` | Spatial mix, engine worklet, impacts, skid |
+| `EngineWorklet.js` | Procedural engine DSP (also `public/js/`) |
 | `ImpactSound.js` | Offline-rendered impact buffers |
-| `LapTimer.js` | Lap timing HUD |
+| `LapTimer.js` | Lap timing + medal chips DOM |
+| `TrackMedals.js` | Medal thresholds / ranking |
+| `GhostCar.js` | Visual-only ghost mesh |
+| `GhostRecorder.js` | Sample / encode / persist best-lap ghost |
+| `GhostPlayer.js` | Lap-synced playback |
+| `ui/hud.css` | Shared HUD tokens and styles |
+| `ui/Speedometer.js` | Speed HUD |
+| `ui/MedalToast.js` | Medal unlock toast queue |
+| `settings/PlayerPreferences.js` | Persisted prefs (speed unit) |
+| `debug/DebugBridge.js` | `window.__GAME_DEBUG__` |
+| `platform/` | `PlatformAdapter` + standalone/mock |
+
+Feature behavior details: `docs/FEATURES.md`.
 
 ## Build pipeline
 
@@ -45,10 +65,12 @@ assets in public/  →  copied verbatim (base: './')
 
 ## Agent boundaries
 
-See `AGENTS.md`. Game loop, physics, controls, and camera are frozen unless a plan explicitly targets them.
+See `AGENTS.md`. Frozen: Vehicle / Physics / Controls / Camera / Track layout (unless the task says otherwise). Fair game: `GameApp`, lap timer, ghost, medals, `js/ui/*`.
 
 ## Related docs
 
+- `docs/FEATURES.md` — lap, medals, ghost, speedometer, storage keys
+- `docs/UI.md` — HUD visual contract
 - `docs/UPSTREAM-CONVENTIONS.md` — grid scale, colliders, orientation map
 - `docs/TESTING.md` — validation commands
-- `CLAUDE.md` — short upstream reference (kept in sync conceptually)
+- `docs/DEBUG-API.md` — test harness API

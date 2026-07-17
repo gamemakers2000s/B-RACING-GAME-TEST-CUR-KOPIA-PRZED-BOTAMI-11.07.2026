@@ -6,6 +6,7 @@ import { Vehicle, MAX_SPEED } from '../Vehicle.js';
 import { Camera } from '../Camera.js';
 import { Controls } from '../Controls.js';
 import { buildTrack, decodeCells, computeSpawnPosition, computeTrackBounds, TRACK_CELLS } from '../Track.js';
+import { loadTrackMap } from '../maps/TrackMap.js';
 import { buildWallColliders, createSphereBody } from '../Physics.js';
 import { SmokeTrails } from '../Particles.js';
 import { DriftMarks } from '../DriftMarks.js';
@@ -21,6 +22,12 @@ import { DebugBridge } from '../debug/DebugBridge.js';
 import { resolveQualityProfile, applyRendererQuality, applyShadowQuality } from '../rendering/QualitySettings.js';
 import { PlayerPreferences } from '../settings/PlayerPreferences.js';
 import { Speedometer } from '../ui/Speedometer.js';
+import { SettingsMenu } from '../ui/SettingsMenu.js';
+import { GhostCar } from '../GhostCar.js';
+import { GhostRecorder, clearGhostRecording } from '../GhostRecorder.js';
+import { GhostPlayer, practiceResetTime, PRACTICE_RESET_LEAD_SECONDS } from '../GhostPlayer.js';
+import { clearMedalToast } from '../ui/MedalToast.js';
+import { clearSplitToast } from '../ui/CheckpointToast.js';
 
 export class GameApp {
 
@@ -69,6 +76,20 @@ export class GameApp {
 		this.preferences = null;
 		/** @type {import('../ui/Speedometer.js').Speedometer | null} */
 		this.speedometer = null;
+		/** @type {import('../ui/SettingsMenu.js').SettingsMenu | null} */
+		this.settingsMenu = null;
+		/** @type {import('../GhostRecorder.js').GhostRecorder | null} */
+		this.ghostRecorder = null;
+		/** @type {import('../GhostPlayer.js').GhostPlayer | null} */
+		this.ghostPlayer = null;
+		/** @type {string | null} */
+		this._ghostStorageKey = null;
+		/** @type {import('../maps/TrackMap.js').TrackCheckpoint[]} */
+		this.checkpoints = [];
+		/** @type {string} */
+		this.trackId = 'default';
+		/** @type {HTMLButtonElement | null} */
+		this._debugResetBestBtn = null;
 		/** @type {import('crashcat').World | null} */
 		this.world = null;
 		/** @type {import('crashcat').RigidBodyHandle | null} */
@@ -83,6 +104,8 @@ export class GameApp {
 		this._vehicleContactCount = 0;
 		this.customMapLoaded = false;
 		this.trackCellCount = TRACK_CELLS.length;
+		/** @type {boolean} */
+		this._rKeyHeld = false;
 
 		/** @type {import('../Audio.js').GameAudio | null} */
 		this.audio = null;
@@ -130,8 +153,21 @@ export class GameApp {
 
 		let customCells = null;
 		let spawn = null;
+		/** @type {import('../maps/TrackMap.js').TrackCheckpoint[]} */
+		let checkpoints = [];
+		this.trackId = this.runtime.trackId || 'default';
 
-		if ( this.runtime.map ) {
+		if ( this.runtime.track ) {
+			const trackMap = await loadTrackMap( this.runtime.track );
+			if ( trackMap ) {
+				customCells = trackMap.cells;
+				checkpoints = trackMap.checkpoints;
+				this.trackId = trackMap.id;
+				spawn = computeSpawnPosition( customCells );
+			} else {
+				console.warn( `Unknown track "${ this.runtime.track }", using default track` );
+			}
+		} else if ( this.runtime.map ) {
 			try {
 				customCells = decodeCells( this.runtime.map );
 				spawn = computeSpawnPosition( customCells );
@@ -139,7 +175,17 @@ export class GameApp {
 				this.errors.record( err );
 				console.warn( 'Invalid map parameter, using default track' );
 			}
+		} else {
+			const trackMap = await loadTrackMap( 'default' );
+			if ( trackMap ) {
+				customCells = trackMap.cells;
+				checkpoints = trackMap.checkpoints;
+				this.trackId = trackMap.id;
+				spawn = computeSpawnPosition( customCells );
+			}
 		}
+
+		this.checkpoints = checkpoints;
 
 		if ( spawn ) {
 			this._spawnState = {
@@ -229,7 +275,7 @@ export class GameApp {
 			rng: this.runtime.test ? this.rng : null,
 			poolSize: this.quality.particlePoolSize,
 		} );
-		this.driftMarks = new DriftMarks( this.scene, this.runtime.map, {
+		this.driftMarks = new DriftMarks( this.scene, this.trackId, {
 			storagePrefix: storageKey( this.runtime, 'driftMarks.' ),
 			maxDriftSegments: this.quality.maxDriftSegments,
 		} );
@@ -239,20 +285,47 @@ export class GameApp {
 			this.audio.init( this.camera.camera, vehicleGroup );
 		}
 
-		this.lapTimer = new LapTimer( customCells, this.runtime.map, {
-			storagePrefix: storageKey( this.runtime, 'bestLap.' ),
-		} );
-
 		let preferenceStorage = null;
 		try {
 			preferenceStorage = window.localStorage;
-		} catch { /* The speed unit remains available in memory for this session. */ }
+		} catch { /* Preferences remain available in memory for this session. */ }
 
 		this.preferences = new PlayerPreferences( {
 			storage: preferenceStorage,
 			speedUnitKey: storageKey( this.runtime, 'settings.speedUnit' ),
+			ghostEnabledKey: storageKey( this.runtime, 'settings.ghostEnabled' ),
+			splitToastsEnabledKey: storageKey( this.runtime, 'settings.splitToastsEnabled' ),
+			splitToastsDockedKey: storageKey( this.runtime, 'settings.splitToastsDocked' ),
 		} );
+
+		this.lapTimer = new LapTimer( customCells, this.trackId, {
+			storagePrefix: storageKey( this.runtime, 'bestLap.' ),
+			checkpoints: this.checkpoints,
+			splitsStoragePrefix: storageKey( this.runtime, 'splits.' ),
+			getGhostSplits: () => this.ghostPlayer?.getSplits?.() ?? null,
+			shouldShowSplitToasts: () => this.preferences?.getSplitToastsEnabled() ?? true,
+			isSplitToastsDocked: () => this.preferences?.getSplitToastsDocked() ?? false,
+		} );
+
+		if ( this.lapTimer.enabled ) {
+			const ghostModel = this.models[ 'vehicle-truck-purple' ]
+				?? this.models[ 'vehicle-truck-red' ]
+				?? this.models[ 'vehicle-truck-yellow' ];
+			if ( ghostModel ) {
+				const ghostCar = new GhostCar( this.scene, ghostModel );
+				const ghostStorageKey = storageKey( this.runtime, 'ghost.' ) + this.trackId;
+				this._ghostStorageKey = ghostStorageKey;
+				this.ghostRecorder = new GhostRecorder( { storageKey: ghostStorageKey } );
+				this.ghostPlayer = new GhostPlayer( { car: ghostCar, storageKey: ghostStorageKey } );
+			}
+		}
+
 		this.speedometer = new Speedometer( { preferences: this.preferences } );
+		this.settingsMenu = new SettingsMenu( { preferences: this.preferences } );
+		this.preferences.subscribeSettings( ( settings ) => {
+			this._applyGhostSetting( settings.ghostEnabled );
+		} );
+		this._applyGhostSetting( this.preferences.getGhostEnabled() );
 
 		this.contactListener = {
 			onContactAdded: ( bodyA, bodyB ) => {
@@ -272,9 +345,63 @@ export class GameApp {
 		if ( this.runtime.enableDebugApi ) {
 			this._debugBridge = new DebugBridge( this );
 			window.__GAME_DEBUG__ = this._debugBridge;
+			this._mountDebugResetBest();
 		}
 
 		window.__GAME_READY__ = true;
+	}
+
+	_mountDebugResetBest() {
+		document.getElementById( 'debug-reset-best' )?.remove();
+		const btn = document.createElement( 'button' );
+		btn.type = 'button';
+		btn.id = 'debug-reset-best';
+		btn.className = 'debug-reset-best';
+		btn.textContent = 'Reset best';
+		btn.setAttribute( 'data-testid', 'debug-reset-best' );
+		btn.addEventListener( 'click', () => {
+			this.resetBestLap();
+		} );
+		document.body.appendChild( btn );
+		this._debugResetBestBtn = btn;
+	}
+
+	/** Clear best lap, medals, and stored ghost (debug). */
+	resetBestLap() {
+		this.lapTimer?.clearBest();
+		this.ghostRecorder?.reset();
+		if ( this._ghostStorageKey ) clearGhostRecording( this._ghostStorageKey );
+		this.ghostPlayer?.clear();
+		// Keep recording the current lap so the next finish can still produce a ghost.
+		if (
+			this.preferences?.getGhostEnabled()
+			&& this.lapTimer?.running
+			&& this.ghostRecorder
+			&& this.vehicle
+		) {
+			this.ghostRecorder.begin( this.vehicle );
+		}
+	}
+
+	/**
+	 * @param {boolean} enabled
+	 */
+	_applyGhostSetting( enabled ) {
+		if ( ! enabled ) {
+			this.ghostRecorder?.reset();
+			this.ghostPlayer?.clear();
+			return;
+		}
+		this.ghostPlayer?.reload();
+		if ( this.lapTimer?.running && this.ghostRecorder && this.vehicle ) {
+			if ( ! this.ghostRecorder.isActive() ) {
+				this.ghostRecorder.begin( this.vehicle );
+			}
+		}
+	}
+
+	_isGhostEnabled() {
+		return this.preferences?.getGhostEnabled() ?? true;
 	}
 
 	start() {
@@ -312,6 +439,8 @@ export class GameApp {
 		this.clock.start();
 		this.rng.reset( this.runtime.seed );
 		this.lapTimer.reset();
+		this.ghostRecorder?.reset();
+		this.ghostPlayer?.resetToStart();
 		this.controls.clearTestInput();
 		this.particles.clear();
 		this.driftMarks.clear();
@@ -329,6 +458,92 @@ export class GameApp {
 	teleportToSpawn() {
 		this._applySpawnToVehicle();
 		this._resetSphereBody();
+	}
+
+	/**
+	 * R key: jump to PB ghost state 1s before finish (same pose + speed). No-op without usable PB.
+	 */
+	resetLapPractice() {
+		if ( ! this.ready || this.destroyed || ! this.vehicle || ! this.lapTimer?.enabled ) return;
+		if ( this.settingsMenu?.isOpen() ) return;
+
+		const active = document.activeElement;
+		if ( active && ( active.tagName === 'INPUT' || active.tagName === 'TEXTAREA' || active.tagName === 'SELECT' ) ) {
+			return;
+		}
+
+		if ( ! this.ghostPlayer?.hasRecording?.() ) return;
+
+		const hotTime = practiceResetTime(
+			this.ghostPlayer.getDuration() ?? 0,
+			PRACTICE_RESET_LEAD_SECONDS,
+		);
+		if ( hotTime === null ) return;
+
+		this._resetLapToGhostApproach( hotTime );
+	}
+
+	/**
+	 * @param {number} approachTime
+	 */
+	_resetLapToGhostApproach( approachTime ) {
+		const pose = this.ghostPlayer.sampleAt( approachTime );
+		if ( ! pose ) return;
+
+		// Pose only + normal drive scalar. Do not inject world linearVelocity from pose
+		// deltas — that stacks with Vehicle's angular drive and looks like turbo (player
+		// and, relatively, ghost).
+		this._applyPoseToVehicle( pose );
+		this.lapTimer.armFinishApproach( approachTime );
+		clearSplitToast();
+
+		const seed = this.ghostPlayer.getPosesUpTo( approachTime );
+		this.ghostRecorder?.beginWithSeed( seed );
+		this.ghostPlayer.syncToLapTime( approachTime );
+	}
+
+	/**
+	 * Teleport vehicle to a ghost pose at race pace (MAX_SPEED drive, zero physics vel).
+	 * @param {import('../GhostRecorder.js').GhostPose} pose
+	 */
+	_applyPoseToVehicle( pose ) {
+		const vehicle = this.vehicle;
+		const sphereY = pose.y + 0.5;
+
+		vehicle.container.position.set( pose.x, pose.y, pose.z );
+		vehicle.container.quaternion.set( pose.qx, pose.qy, pose.qz, pose.qw );
+		vehicle.spherePos.set( pose.x, sphereY, pose.z );
+		vehicle.sphereVel.set( 0, 0, 0 );
+		vehicle.prevModelPos.copy( vehicle.container.position );
+
+		vehicle.linearSpeed = MAX_SPEED;
+		vehicle.angularSpeed = 0;
+		vehicle.acceleration = MAX_SPEED;
+		vehicle.modelVelocity.set( 0, 0, 0 );
+		vehicle.inputX = 0;
+		vehicle.inputZ = 1;
+		vehicle.driftIntensity = 0;
+
+		if ( vehicle.bodyNode ) {
+			vehicle.bodyNode.rotation.x = pose.bodyX;
+			vehicle.bodyNode.rotation.z = pose.bodyZ;
+			vehicle.bodyNode.position.y = 0.3;
+		}
+
+		if ( this.sphereBody && this.world ) {
+			rigidBody.setPosition( this.world, this.sphereBody, [ pose.x, sphereY, pose.z ], false );
+			rigidBody.setLinearVelocity( this.world, this.sphereBody, [ 0, 0, 0 ] );
+			rigidBody.setAngularVelocity( this.world, this.sphereBody, [ 0, 0, 0 ] );
+			rigidBody.clearForces( this.sphereBody );
+		}
+	}
+
+	_pollPracticeResetKey() {
+		const down = Boolean( this.controls?.keys?.KeyR );
+		if ( down && ! this._rKeyHeld ) {
+			this.resetLapPractice();
+		}
+		this._rKeyHeld = down;
 	}
 
 	_resetSphereBody() {
@@ -356,8 +571,18 @@ export class GameApp {
 		this.controls = null;
 		this.speedometer?.destroy();
 		this.speedometer = null;
+		this.settingsMenu?.destroy();
+		this.settingsMenu = null;
+		this.ghostPlayer?.dispose();
+		this.ghostPlayer = null;
+		this.ghostRecorder = null;
+		this._ghostStorageKey = null;
 		this.preferences?.destroy();
 		this.preferences = null;
+		this._debugResetBestBtn?.remove();
+		this._debugResetBestBtn = null;
+		clearMedalToast();
+		clearSplitToast();
 		this.errors.detach();
 		if ( this.renderer?.domElement?.parentNode ) {
 			this.renderer.domElement.remove();
@@ -408,6 +633,8 @@ export class GameApp {
 	};
 
 	_updateFrame( dt ) {
+		this._pollPracticeResetKey();
+
 		const input = this.controls.update();
 
 		updateWorld( this.world, this.contactListener, dt );
@@ -431,7 +658,42 @@ export class GameApp {
 		}
 
 		const hasInput = input.touchActive || Math.abs( input.x ) > 0.05 || Math.abs( input.z ) > 0.05;
-		this.lapTimer.update( dt, this.vehicle.spherePos, hasInput );
+		const lapResult = this.lapTimer.update( dt, this.vehicle.spherePos, hasInput );
+		const ghostOn = this._isGhostEnabled();
+
+		if ( ghostOn ) {
+			if ( lapResult ) {
+				this.ghostRecorder?.sample( this.vehicle, lapResult.lapTime );
+				// Persist / swap ghost only on personal best — keep stored PB across sessions.
+				if ( lapResult.isBest ) {
+					const recording = this.ghostRecorder?.commit( lapResult.lapTime, {
+						splits: lapResult.splits,
+					} );
+					if ( recording ) this.ghostPlayer?.setRecording( recording );
+					else this.ghostPlayer?.reload();
+				} else {
+					this.ghostPlayer?.resetToStart();
+				}
+				// Anchor next lap at t = 0 with the finish-crossing pose immediately.
+				this.ghostRecorder?.begin( this.vehicle );
+			} else if ( this.lapTimer.running && this.ghostRecorder ) {
+				// Heal: always record while the lap is running (covers missed start / resetBestLap).
+				if ( ! this.ghostRecorder.isActive() ) {
+					this.ghostRecorder.begin( this.vehicle );
+				}
+				this.ghostRecorder.sample( this.vehicle, this.lapTimer.currentLapTime );
+			}
+
+			if ( this.lapTimer.running ) {
+				if ( this.ghostPlayer?.isLapSynced() ) {
+					this.ghostPlayer.syncToLapTime( this.lapTimer.currentLapTime );
+				} else {
+					this.ghostPlayer?.advance( dt );
+				}
+			} else {
+				this.ghostPlayer?.resetToStart();
+			}
+		}
 	}
 
 	_applySpawnToVehicle() {

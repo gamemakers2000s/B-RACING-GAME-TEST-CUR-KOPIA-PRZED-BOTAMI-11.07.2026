@@ -93,6 +93,10 @@ export class GamePage {
 		await this.page.evaluate( () => window.__GAME_DEBUG__.restart() );
 	}
 
+	async resetBestLap() {
+		await this.page.evaluate( () => window.__GAME_DEBUG__.resetBestLap() );
+	}
+
 	async pause() {
 		await this.page.evaluate( () => window.__GAME_DEBUG__.pause() );
 	}

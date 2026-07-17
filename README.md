@@ -19,6 +19,10 @@ Open `http://127.0.0.1:4173` — click the canvas to unlock audio, then use arro
 | `npm run check` | Typecheck, lint, unit tests |
 | `npm run validate` | Full integration gate — one build, then `:reuse` determinism + E2E + size |
 
+## Features
+
+Lap timer with best-time persistence, medal targets (default track), best-lap ghost replay, speedometer (km/h ↔ mph). Details: [`docs/FEATURES.md`](docs/FEATURES.md).
+
 ## Project layout
 
 | Path | Contents |
@@ -26,9 +30,12 @@ Open `http://127.0.0.1:4173` — click the canvas to unlock audio, then use arro
 | `js/` | Game code (ES modules) |
 | `public/` | Models, audio, sprites |
 | `tests/` | Vitest unit tests and Playwright E2E |
-| `docs/ARCHITECTURE.md` | Module map and build pipeline |
-| `docs/TESTING.md` | Validation commands and policy |
 | `AGENTS.md` | Instructions for coding agents |
+| `docs/ARCHITECTURE.md` | Module map and build pipeline |
+| `docs/FEATURES.md` | Gameplay feature contracts |
+| `docs/UI.md` | HUD visual guidelines |
+| `docs/DEBUG-API.md` | Test / debug harness |
+| `docs/TESTING.md` | Validation commands and policy |
 
 ## Credits
 

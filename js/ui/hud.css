@@ -1,21 +1,47 @@
+:root {
+	--ui-font: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+	--ui-canvas: #141414;
+	--ui-surface: #242424;
+	--ui-surface-raised: #2e2e2e;
+	--ui-surface-top: #2c2c2c;
+	--ui-surface-bottom: #1c1c1c;
+	--ui-border: #3a3a3a;
+	--ui-text: #ffffff;
+	--ui-text-muted: #b0b0b0;
+	--ui-accent: #69b200;
+	--ui-accent-deep: #4e8a00;
+	--ui-success: #69b200;
+	--ui-warn: #f5a623;
+	--ui-error: #e85d5d;
+	--ui-medal-bronze: #cd7f32;
+	--ui-medal-silver: #c0c0c0;
+	--ui-medal-gold: #e8c547;
+	--ui-medal-author: #7ad7ff;
+	--ui-panel-radius: 18px;
+	--ui-panel-shadow:
+		0 8px 20px rgba(0, 0, 0, 0.45),
+		inset 0 1px 0 rgba(255, 255, 255, 0.08),
+		inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+}
+
+.ui-panel {
+	box-sizing: border-box;
+	color: var(--ui-text);
+	font-family: var(--ui-font);
+	background: linear-gradient(180deg, var(--ui-surface-top) 0%, var(--ui-surface-bottom) 100%);
+	border: 1px solid var(--ui-border);
+	border-radius: var(--ui-panel-radius);
+	box-shadow: var(--ui-panel-shadow);
+}
+
 .speedometer {
 	position: fixed;
 	right: max(20px, env(safe-area-inset-right));
 	bottom: max(92px, env(safe-area-inset-bottom));
 	z-index: 20;
-	box-sizing: border-box;
-	width: 128px;
-	min-height: 72px;
-	padding: 8px 12px;
-	color: #f7fafc;
-	background: rgba(11, 18, 32, 0.78);
-	border: 1px solid rgba(255, 255, 255, 0.1);
-	border-radius: 8px;
-	box-shadow:
-		0 3px 8px rgba(0, 0, 0, 0.24),
-		inset 0 1px 0 rgba(255, 255, 255, 0.04);
-	backdrop-filter: blur(8px);
-	-webkit-backdrop-filter: blur(8px);
+	width: 148px;
+	min-height: 76px;
+	padding: 12px 16px;
 	pointer-events: none;
 	user-select: none;
 }
@@ -23,28 +49,28 @@
 .speedometer__label {
 	display: block;
 	margin-bottom: 4px;
-	color: rgba(247, 250, 252, 0.58);
-	font: 600 10px/1 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-	letter-spacing: 0.08em;
+	color: var(--ui-text-muted);
+	font: 700 10px/1 var(--ui-font);
+	letter-spacing: 0.12em;
 	text-transform: uppercase;
 }
 
 .speedometer__reading {
 	display: flex;
 	align-items: baseline;
-	gap: 4px;
+	gap: 6px;
 	min-width: 0;
 	white-space: nowrap;
 }
 
 .speedometer__value {
 	min-width: 0;
-	color: #f7fafc;
-	font: 700 36px/0.95 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+	color: var(--ui-text);
+	font: 800 44px/0.9 var(--ui-font);
 	font-variant-numeric: tabular-nums;
 	font-feature-settings: 'tnum' 1;
-	letter-spacing: -0.04em;
-	text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+	letter-spacing: -0.05em;
+	text-shadow: 0 2px 0 rgba(0, 0, 0, 0.5);
 }
 
 .speedometer__unit {
@@ -53,8 +79,10 @@
 	min-height: 0;
 	margin: 0;
 	padding: 0;
-	color: rgba(247, 250, 252, 0.62);
-	font: 600 10px/1 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+	color: var(--ui-accent);
+	font: 700 11px/1 var(--ui-font);
+	letter-spacing: 0.04em;
+	text-transform: lowercase;
 	background: none;
 	border: 0;
 	border-radius: 0;
@@ -76,7 +104,7 @@
 }
 
 .speedometer__unit:hover {
-	color: #ffffff;
+	color: #9bdc3c;
 }
 
 .speedometer__unit:active {
@@ -84,14 +112,469 @@
 }
 
 .speedometer__unit:focus-visible {
-	border-radius: 2px;
-	outline: 2px solid rgba(255, 255, 255, 0.9);
+	border-radius: 4px;
+	outline: 2px solid var(--ui-accent);
+	outline-offset: 3px;
+}
+
+#lap-timer {
+	position: absolute;
+	top: max(12px, env(safe-area-inset-top));
+	left: max(12px, env(safe-area-inset-left));
+	z-index: 10;
+	min-width: 148px;
+	padding: 12px 16px;
+	font: 600 12px/1.35 var(--ui-font);
+	text-shadow: none;
+	user-select: none;
+	pointer-events: none;
+}
+
+#lap-timer .row {
+	display: flex;
+	justify-content: space-between;
+	gap: 12px;
+}
+
+#lap-timer .label {
+	color: var(--ui-text-muted);
+	font-weight: 700;
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+	font-size: 10px;
+}
+
+#lap-timer .current {
+	margin: 4px 0 8px;
+	color: var(--ui-text);
+	font: 800 22px/1.05 var(--ui-font);
+	font-variant-numeric: tabular-nums;
+	font-feature-settings: 'tnum' 1;
+	letter-spacing: -0.03em;
+}
+
+#lap-timer .stat {
+	font-size: 12px;
+	font-variant-numeric: tabular-nums;
+	font-feature-settings: 'tnum' 1;
+	color: var(--ui-text);
+}
+
+#lap-timer .medals {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	gap: 6px;
+	margin-top: 10px;
+	padding-top: 10px;
+	border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+#lap-timer .medal {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 4px;
+	min-width: 0;
+	opacity: 0.38;
+	transition: opacity 160ms ease, transform 160ms ease;
+}
+
+#lap-timer .medal.is-earned {
+	opacity: 1;
+}
+
+#lap-timer .medal.is-current {
+	transform: translateY( -1px );
+}
+
+#lap-timer .medal__badge {
+	display: grid;
+	place-items: center;
+	width: 22px;
+	height: 22px;
+	border-radius: 999px;
+	border: 1px solid var(--ui-border);
+	background: linear-gradient(180deg, var(--ui-surface-raised) 0%, var(--ui-surface-bottom) 100%);
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.08),
+		0 2px 6px rgba(0, 0, 0, 0.35);
+	color: var(--ui-text-muted);
+	font: 800 10px/1 var(--ui-font);
+	letter-spacing: 0.02em;
+}
+
+#lap-timer .medal.is-earned[data-medal='bronze'] .medal__badge {
+	color: #1c1208;
+	border-color: #a86a28;
+	background: linear-gradient(180deg, #e0a05a 0%, var(--ui-medal-bronze) 100%);
+}
+
+#lap-timer .medal.is-earned[data-medal='silver'] .medal__badge {
+	color: #1a1a1a;
+	border-color: #9a9a9a;
+	background: linear-gradient(180deg, #ececec 0%, var(--ui-medal-silver) 100%);
+}
+
+#lap-timer .medal.is-earned[data-medal='gold'] .medal__badge {
+	color: #2a2108;
+	border-color: #c4a336;
+	background: linear-gradient(180deg, #f3d978 0%, var(--ui-medal-gold) 100%);
+}
+
+#lap-timer .medal.is-earned[data-medal='author'] .medal__badge {
+	color: #062030;
+	border-color: #4fb8e0;
+	background: linear-gradient(180deg, #b7ecff 0%, var(--ui-medal-author) 100%);
+}
+
+#lap-timer .medal.is-current .medal__badge {
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.16),
+		0 0 0 1px rgba(255, 255, 255, 0.12),
+		0 4px 10px rgba(0, 0, 0, 0.45);
+}
+
+#lap-timer .medal__time {
+	color: var(--ui-text-muted);
+	font: 700 9px/1 var(--ui-font);
+	font-variant-numeric: tabular-nums;
+	font-feature-settings: 'tnum' 1;
+	letter-spacing: 0.02em;
+	white-space: nowrap;
+}
+
+#lap-timer .medal.is-earned .medal__time {
+	color: var(--ui-text);
+}
+
+#lap-timer .medal.is-flash .medal__badge {
+	animation: medal-flash 900ms ease-out;
+}
+
+@keyframes medal-flash {
+	0% { transform: scale(1); filter: brightness(1); }
+	35% { transform: scale(1.18); filter: brightness(1.35); }
+	100% { transform: scale(1); filter: brightness(1); }
+}
+
+.medal-toast {
+	position: fixed;
+	top: max(56px, calc(env(safe-area-inset-top) + 48px));
+	left: 50%;
+	z-index: 42;
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	min-width: 200px;
+	padding: 14px 18px;
+	pointer-events: none;
+	user-select: none;
+	opacity: 0;
+	transform: translate(-50%, -8px) scale(0.96);
+	transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.medal-toast.is-visible {
+	opacity: 1;
+	transform: translate(-50%, 0) scale(1);
+}
+
+.medal-toast.is-hiding {
+	opacity: 0;
+	transform: translate(-50%, -6px) scale(0.98);
+}
+
+.checkpoint-toast {
+	position: fixed;
+	top: max(128px, calc(env(safe-area-inset-top) + 120px));
+	left: 50%;
+	z-index: 41;
+	min-width: 220px;
+	padding: 14px 18px;
+	pointer-events: none;
+	user-select: none;
+	text-align: center;
+	opacity: 0;
+	transform: translate(-50%, -8px) scale(0.96);
+	transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.checkpoint-toast.is-visible {
+	opacity: 1;
+	transform: translate(-50%, 0) scale(1);
+}
+
+.checkpoint-toast.is-hiding {
+	opacity: 0;
+	transform: translate(-50%, -6px) scale(0.98);
+}
+
+.checkpoint-toast__title {
+	color: var(--ui-text-muted);
+	font: 700 10px/1.2 var(--ui-font);
+	letter-spacing: 0.12em;
+}
+
+.checkpoint-toast__sector {
+	margin: 6px 0 8px;
+	font: 800 22px/1 var(--ui-font);
+	font-variant-numeric: tabular-nums;
+}
+
+.checkpoint-toast__deltas {
+	display: flex;
+	justify-content: center;
+	gap: 12px;
+	flex-wrap: wrap;
+}
+
+.checkpoint-toast__delta {
+	font: 700 11px/1.2 var(--ui-font);
+	font-variant-numeric: tabular-nums;
+	color: var(--ui-text-muted);
+}
+
+.checkpoint-toast__delta.is-better {
+	color: var(--ui-success);
+}
+
+.checkpoint-toast__delta.is-worse {
+	color: var(--ui-error);
+}
+
+#lap-timer .split-toast-slot {
+	min-height: 0;
+	margin-top: 8px;
+}
+
+#lap-timer .split-toast-slot:empty {
+	display: none;
+}
+
+.split-toast.is-docked,
+.checkpoint-toast.is-docked {
+	position: relative;
+	top: auto;
+	left: auto;
+	z-index: 1;
+	min-width: 0;
+	width: 100%;
+	margin: 0;
+	padding: 10px 12px;
+	transform: none;
+	opacity: 0;
+	box-sizing: border-box;
+}
+
+.split-toast.is-docked.is-visible,
+.checkpoint-toast.is-docked.is-visible {
+	opacity: 1;
+	transform: none;
+}
+
+.split-toast.is-docked.is-hiding,
+.checkpoint-toast.is-docked.is-hiding {
+	opacity: 0;
+	transform: none;
+}
+
+.split-toast.is-docked .checkpoint-toast__sector,
+.checkpoint-toast.is-docked .checkpoint-toast__sector {
+	font-size: 18px;
+}
+
+.settings-open {
+	position: absolute;
+	top: max(12px, env(safe-area-inset-top));
+	right: max(56px, calc(env(safe-area-inset-right) + 44px));
+	z-index: 30;
+	display: grid;
+	place-items: center;
+	width: 40px;
+	height: 40px;
+	margin: 0;
+	padding: 0;
+	color: var(--ui-text-muted);
+	cursor: pointer;
+	background: linear-gradient(180deg, var(--ui-surface-top) 0%, var(--ui-surface-bottom) 100%);
+	border: 1px solid var(--ui-border);
+	border-radius: 999px;
+	box-shadow: var(--ui-panel-shadow);
+	transition: color 0.15s, border-color 0.15s, background 0.15s;
+}
+
+.settings-open:hover {
+	color: var(--ui-accent);
+	border-color: var(--ui-accent);
+}
+
+.settings-menu {
+	position: fixed;
+	inset: 0;
+	z-index: 50;
+	display: none;
+	align-items: flex-start;
+	justify-content: flex-end;
+	padding: max(60px, calc(env(safe-area-inset-top) + 52px)) max(12px, env(safe-area-inset-right)) 24px;
+	pointer-events: none;
+}
+
+.settings-menu.is-open {
+	display: flex;
+	pointer-events: auto;
+}
+
+.settings-menu__backdrop {
+	position: absolute;
+	inset: 0;
+	background: rgba(0, 0, 0, 0.35);
+}
+
+.settings-menu__panel {
+	position: relative;
+	z-index: 1;
+	width: min(300px, calc(100vw - 24px));
+	padding: 14px 16px 16px;
+	pointer-events: auto;
+}
+
+.settings-menu__header {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	margin-bottom: 12px;
+}
+
+.settings-menu__title {
+	font: 800 14px/1.2 var(--ui-font);
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+}
+
+.settings-menu__close {
+	margin: 0;
+	padding: 0 6px;
+	color: var(--ui-text-muted);
+	font: 700 22px/1 var(--ui-font);
+	cursor: pointer;
+	background: none;
+	border: 0;
+}
+
+.settings-menu__close:hover {
+	color: var(--ui-text);
+}
+
+.settings-menu__row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 16px;
+	padding: 10px 0;
+	color: var(--ui-text);
+	font: 600 13px/1.3 var(--ui-font);
+	border-top: 1px solid rgba(255, 255, 255, 0.06);
+	cursor: pointer;
+}
+
+.settings-menu__row input {
+	width: 18px;
+	height: 18px;
+	accent-color: var(--ui-accent);
+	cursor: pointer;
+}
+
+.medal-toast__badge {
+	display: grid;
+	place-items: center;
+	width: 36px;
+	height: 36px;
+	flex: 0 0 auto;
+	border-radius: 999px;
+	border: 1px solid var(--ui-border);
+	font: 800 14px/1 var(--ui-font);
+	box-shadow:
+		inset 0 1px 0 rgba(255, 255, 255, 0.12),
+		0 4px 10px rgba(0, 0, 0, 0.4);
+}
+
+.medal-toast[data-medal='bronze'] .medal-toast__badge {
+	color: #1c1208;
+	border-color: #a86a28;
+	background: linear-gradient(180deg, #e0a05a 0%, var(--ui-medal-bronze) 100%);
+}
+
+.medal-toast[data-medal='silver'] .medal-toast__badge {
+	color: #1a1a1a;
+	border-color: #9a9a9a;
+	background: linear-gradient(180deg, #ececec 0%, var(--ui-medal-silver) 100%);
+}
+
+.medal-toast[data-medal='gold'] .medal-toast__badge {
+	color: #2a2108;
+	border-color: #c4a336;
+	background: linear-gradient(180deg, #f3d978 0%, var(--ui-medal-gold) 100%);
+}
+
+.medal-toast[data-medal='author'] .medal-toast__badge {
+	color: #062030;
+	border-color: #4fb8e0;
+	background: linear-gradient(180deg, #b7ecff 0%, var(--ui-medal-author) 100%);
+}
+
+.medal-toast__title {
+	font: 800 16px/1.1 var(--ui-font);
+	letter-spacing: 0.02em;
+}
+
+.medal-toast__sub {
+	margin-top: 2px;
+	color: var(--ui-text-muted);
+	font: 600 11px/1.2 var(--ui-font);
+	letter-spacing: 0.04em;
+	text-transform: uppercase;
+}
+
+.debug-reset-best {
+	position: absolute;
+	bottom: max(12px, env(safe-area-inset-bottom));
+	left: max(12px, env(safe-area-inset-left));
+	z-index: 20;
+	margin: 0;
+	padding: 9px 16px;
+	color: var(--ui-text);
+	font: 600 13px var(--ui-font);
+	text-decoration: none;
+	cursor: pointer;
+	pointer-events: auto;
+	background: linear-gradient(180deg, var(--ui-surface-top) 0%, var(--ui-surface-bottom) 100%);
+	border: 1px solid var(--ui-border);
+	border-radius: 999px;
+	box-shadow: var(--ui-panel-shadow);
+	transition: color 0.15s, border-color 0.15s, background 0.15s;
+}
+
+.debug-reset-best:hover {
+	color: #9bdc3c;
+	border-color: var(--ui-accent);
+	background: linear-gradient(180deg, #333333 0%, #242424 100%);
+}
+
+.debug-reset-best:focus-visible {
+	outline: 2px solid var(--ui-accent);
 	outline-offset: 3px;
 }
 
 @media (max-width: 767px), (max-height: 500px) {
 	.speedometer {
 		right: max(16px, env(safe-area-inset-right));
+		width: 136px;
+		padding: 10px 14px;
+	}
+
+	.speedometer__value {
+		font-size: 40px;
 	}
 
 	.speedometer__unit::before {
@@ -102,6 +585,18 @@
 
 @media (prefers-reduced-motion: reduce) {
 	.speedometer__unit {
+		transition: none;
+	}
+
+	#lap-timer .medal {
+		transition: none;
+	}
+
+	#lap-timer .medal.is-flash .medal__badge {
+		animation: none;
+	}
+
+	.medal-toast {
 		transition: none;
 	}
 }

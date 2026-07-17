@@ -108,9 +108,9 @@ test.describe( 'speedometer', () => {
 		await page.screenshot();
 
 		const desktopPanel = await page.getByTestId( 'speedometer' ).boundingBox();
-		expect( desktopPanel.width ).toBe( 128 );
-		expect( desktopPanel.height ).toBeGreaterThanOrEqual( 72 );
-		expect( desktopPanel.height ).toBeLessThanOrEqual( 80 );
+		expect( desktopPanel.width ).toBe( 148 );
+		expect( desktopPanel.height ).toBeGreaterThanOrEqual( 76 );
+		expect( desktopPanel.height ).toBeLessThanOrEqual( 96 );
 		const normalUnitStyle = await unit.evaluate( ( element ) => {
 			const style = getComputedStyle( element );
 			return { backgroundColor: style.backgroundColor, borderTopWidth: style.borderTopWidth };

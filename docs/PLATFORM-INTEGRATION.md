@@ -19,7 +19,7 @@ Gameplay must **not** import portal SDKs. Use `js/platform/` only.
 
 - `standalone` → `StandalonePlatform({ variant: 'standalone' })`
 
-## Deferred (`TASKS.md`)
+## Deferred
 
 - Ad + save Playwright scenarios
 

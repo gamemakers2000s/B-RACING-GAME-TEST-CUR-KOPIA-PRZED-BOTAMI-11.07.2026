@@ -47,4 +47,4 @@ Shapes in the JS port use crashcat cuboids approximating Godot `ConcavePolygonSh
 - Skid: `public/audio/skid.ogg` with tone/pitch variation
 - Spatial sources on vehicle; distance lowpass and outdoor reverb in `Audio.js`
 
-See also `CLAUDE.md` for the concise agent summary.
+Agent entry: `AGENTS.md`. Concise pointer file: `CLAUDE.md`.

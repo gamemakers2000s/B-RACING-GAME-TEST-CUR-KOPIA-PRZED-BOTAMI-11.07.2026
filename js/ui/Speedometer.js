@@ -89,7 +89,7 @@ export class Speedometer {
 
 		const element = this._document.createElement( 'section' );
 		element.id = 'speedometer';
-		element.className = 'speedometer';
+		element.className = 'speedometer ui-panel';
 		element.setAttribute( 'aria-label', 'Vehicle speed' );
 		element.dataset.testid = 'speedometer';
 

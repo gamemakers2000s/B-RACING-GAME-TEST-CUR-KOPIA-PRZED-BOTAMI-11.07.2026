@@ -24,4 +24,6 @@ interface Window {
 	__LISTENER_COUNTS__?: () => { keydown: number; keyup: number; blur: number };
 	__editorGetCellCount?: () => number;
 	__editorEncodeMap?: () => string;
+	__editorGetCheckpoints?: () => { gx: number; gz: number; orient: number }[];
+	__editorGetTrackId?: () => string;
 }

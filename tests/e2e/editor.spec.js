@@ -3,6 +3,17 @@ import { GamePage } from '../helpers/GamePage.js';
 import { decodeCells } from '../../js/Track.js';
 
 test.describe( 'track editor', () => {
+	test( 'editor loads default map with multiple cells', async ( { page } ) => {
+		await page.goto( '/editor.html?track=default', { waitUntil: 'domcontentloaded', timeout: 120_000 } );
+		await expect( page.locator( 'canvas' ).first() ).toBeVisible();
+		await expect.poll(
+			async () => page.evaluate( () => window.__editorGetCellCount?.() ?? 0 ),
+			{ timeout: 30_000 },
+		).toBeGreaterThan( 1 );
+		const cps = await page.evaluate( () => window.__editorGetCheckpoints?.() ?? [] );
+		expect( cps.length ).toBeGreaterThan( 0 );
+	} );
+
 	test( 'editor play opens custom map in game', async ( { page, context } ) => {
 		await page.goto( '/editor.html', { waitUntil: 'domcontentloaded', timeout: 120_000 } );
 
@@ -38,7 +49,7 @@ test.describe( 'track editor', () => {
 		const popupPromise = context.waitForEvent( 'page' );
 		await page.click( '#btn-play' );
 		const gamePopup = await popupPromise;
-		expect( gamePopup.url() ).toContain( 'map=' );
+		expect( gamePopup.url() ).toContain( 'track=__draft__' );
 		await gamePopup.close();
 
 		const gamePage = await context.newPage();

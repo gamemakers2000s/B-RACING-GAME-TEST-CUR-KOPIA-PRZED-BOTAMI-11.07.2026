@@ -1,33 +1,12 @@
 # Starter Kit Racing
 
-Port of the Kenney "Starter Kit Racing" Godot 4.6 project to plain JavaScript and three.js with crashcat physics.
+Port of the Kenney "Starter Kit Racing" Godot 4.6 project to plain JavaScript, Three.js, and crashcat.
 
-## Structure
+For coding agents, start here:
 
-- `js/` — JavaScript port
-  - `main.js` — Entry point, scene setup, game loop
-  - `Physics.js` — crashcat wall colliders and sphere body (ported from Godot collision shapes)
-  - `Track.js` — GridMap track layout and piece placement
-  - `Vehicle.js` — Vehicle physics and controls
-  - `Camera.js` — Camera system
-  - `Controls.js` — Input handling
-  - `Particles.js` — Smoke trail effects
-  - `Audio.js` — Sound: positional sources on the vehicle, distance lowpass, outdoor reverb; engine and impacts are synthesized, skid is a sample with tone/pitch variation
-  - `EngineWorklet.js` — Procedural engine synth (AudioWorklet)
-  - `ImpactSound.js` — Procedural collision one-shots (rendered into AudioBuffers at init)
-- `models/` — GLB models shared between both versions
-- `audio/` — Sample assets (skid.ogg; engine and impacts are synthesized). The synth DSP cores are plain classes importable from Node for offline rendering/analysis.
-- `sprites/` — Sprite assets
+1. [`AGENTS.md`](AGENTS.md) — workflow, freeze rules, commands
+2. [`docs/UPSTREAM-CONVENTIONS.md`](docs/UPSTREAM-CONVENTIONS.md) — GridMap scale, colliders, orientation, assets under `public/`
+3. [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) — module map
+4. [`docs/FEATURES.md`](docs/FEATURES.md) — lap timer, medals, ghost, speedometer
 
-## Key conventions
-
-- GridMap cell size: 9.99 units, scale: 0.75 (`CELL_RAW` and `GRID_SCALE` in `Track.js`)
-- Track group has `position.y = -0.5` offset
-- Godot vehicle models use `root_scale = 0.5`
-- Wall colliders: friction 0.0, restitution 0.1
-- Corner colliders: arc center at `(-CELL_HALF, +CELL_HALF)` in local space, outer wall radius `2*CELL_HALF - 0.25`
-- Orientation mapping from Godot GridMap indices: `{ 0: 0°, 10: 180°, 16: 90°, 22: 270° }`
-
-## Porting reference
-
-Godot collision shapes are defined in `_godot/models/Library/mesh-library.tscn` as `ConcavePolygonShape3D` vertex data. The JS port approximates these with crashcat cuboid colliders.
+Do not duplicate long module lists in this file — keep them in the docs above.

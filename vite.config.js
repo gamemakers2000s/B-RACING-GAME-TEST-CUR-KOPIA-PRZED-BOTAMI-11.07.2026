@@ -1,11 +1,12 @@
 import { defineConfig } from 'vite';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { mapSavePlugin } from './scripts/map-save-plugin.mjs';
 
 const rootDir = fileURLToPath( new URL( '.', import.meta.url ) );
 const BUILD_VARIANT = 'standalone';
 
-export default defineConfig( () => {
+export default defineConfig( ( { command } ) => {
 	const variant = BUILD_VARIANT;
 
 	return {
@@ -13,6 +14,7 @@ export default defineConfig( () => {
 		define: {
 			__BUILD_VARIANT__: JSON.stringify( variant ),
 		},
+		plugins: command === 'serve' ? [ mapSavePlugin( rootDir ) ] : [],
 		build: {
 			outDir: `dist/${ variant }`,
 			sourcemap: false,

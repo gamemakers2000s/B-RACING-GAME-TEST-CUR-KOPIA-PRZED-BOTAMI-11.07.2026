@@ -47,6 +47,28 @@ export class DebugBridge {
 		};
 	}
 
+	getGhostInfo() {
+		const player = this._app.ghostPlayer;
+		const car = player?.car;
+		const root = car?.root;
+		let sceneCount = 0;
+		this._app.scene?.traverse( ( obj ) => {
+			if ( obj.name === 'ghost-car' ) sceneCount ++;
+		} );
+		return {
+			hasRecording: player?.hasRecording() ?? false,
+			recorderActive: this._app.ghostRecorder?.isActive() ?? false,
+			visible: root?.visible ?? false,
+			position: root
+				? { x: root.position.x, y: root.position.y, z: root.position.z }
+				: null,
+			name: root?.name ?? null,
+			sceneCount,
+			playTime: player?.getPlayTime?.() ?? 0,
+			syncMode: player?.getSyncMode?.() ?? null,
+		};
+	}
+
 	pause() {
 		this._app.pause();
 	}
@@ -64,6 +86,10 @@ export class DebugBridge {
 
 	restart() {
 		this._app.restart();
+	}
+
+	resetBestLap() {
+		this._app.resetBestLap();
 	}
 
 	/**
