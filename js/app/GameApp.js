@@ -29,6 +29,12 @@ import { GhostPlayer, practiceResetTime, PRACTICE_RESET_LEAD_SECONDS } from '../
 import { clearMedalToast } from '../ui/MedalToast.js';
 import { clearSplitToast } from '../ui/CheckpointToast.js';
 
+const VEHICLE_SPHERE_RADIUS = 0.5;
+// Vehicle's rolling steady state is 12.5 world units/s per linearSpeed unit.
+// Keep this local so the frozen Vehicle API does not need a new export.
+const WORLD_SPEED_PER_DRIVE_UNIT = 12.5;
+const MAX_REVERSE_SPEED = MAX_SPEED / 3;
+
 export class GameApp {
 
 	/**
@@ -461,7 +467,7 @@ export class GameApp {
 	}
 
 	/**
-	 * R key: jump to PB ghost state 1s before finish (same pose + speed). No-op without usable PB.
+	 * R key: jump to PB ghost state 0.5s before finish (same pose + pace). No-op without usable PB.
 	 */
 	resetLapPractice() {
 		if ( ! this.ready || this.destroyed || ! this.vehicle || ! this.lapTimer?.enabled ) return;
@@ -488,12 +494,10 @@ export class GameApp {
 	 */
 	_resetLapToGhostApproach( approachTime ) {
 		const pose = this.ghostPlayer.sampleAt( approachTime );
-		if ( ! pose ) return;
+		const motion = this.ghostPlayer.sampleMotionAt( approachTime );
+		if ( ! pose || ! motion ) return;
 
-		// Pose only + normal drive scalar. Do not inject world linearVelocity from pose
-		// deltas — that stacks with Vehicle's angular drive and looks like turbo (player
-		// and, relatively, ghost).
-		this._applyPoseToVehicle( pose );
+		this._applyPoseToVehicle( pose, motion );
 		this.lapTimer.armFinishApproach( approachTime );
 		clearSplitToast();
 
@@ -503,25 +507,42 @@ export class GameApp {
 	}
 
 	/**
-	 * Teleport vehicle to a ghost pose at race pace (MAX_SPEED drive, zero physics vel).
+	 * Teleport to a PB pose with a coherent rolling-sphere state. Linear velocity
+	 * reproduces the recorded path, angular velocity supplies the matching no-slip
+	 * roll, and linearSpeed only maintains the recorded forward pace.
 	 * @param {import('../GhostRecorder.js').GhostPose} pose
+	 * @param {{ velocity: { x: number, y: number, z: number }, yawRate: number }} motion
 	 */
-	_applyPoseToVehicle( pose ) {
+	_applyPoseToVehicle( pose, motion ) {
 		const vehicle = this.vehicle;
-		const sphereY = pose.y + 0.5;
+		const sphereY = pose.y + VEHICLE_SPHERE_RADIUS;
+		const velocity = motion.velocity;
+		const forwardX = 2 * ( pose.qx * pose.qz + pose.qw * pose.qy );
+		const forwardZ = 1 - 2 * ( pose.qx * pose.qx + pose.qy * pose.qy );
+		const forwardLength = Math.hypot( forwardX, forwardZ );
+		const forwardSpeed = forwardLength > 1e-4
+			? ( velocity.x * forwardX + velocity.z * forwardZ ) / forwardLength
+			: 0;
+		const driveSpeed = THREE.MathUtils.clamp(
+			forwardSpeed / WORLD_SPEED_PER_DRIVE_UNIT,
+			- MAX_REVERSE_SPEED,
+			MAX_SPEED,
+		);
+		const rollingAngularX = velocity.z / VEHICLE_SPHERE_RADIUS;
+		const rollingAngularZ = - velocity.x / VEHICLE_SPHERE_RADIUS;
 
 		vehicle.container.position.set( pose.x, pose.y, pose.z );
 		vehicle.container.quaternion.set( pose.qx, pose.qy, pose.qz, pose.qw );
 		vehicle.spherePos.set( pose.x, sphereY, pose.z );
-		vehicle.sphereVel.set( 0, 0, 0 );
+		vehicle.sphereVel.set( velocity.x, velocity.y, velocity.z );
 		vehicle.prevModelPos.copy( vehicle.container.position );
 
-		vehicle.linearSpeed = MAX_SPEED;
-		vehicle.angularSpeed = 0;
-		vehicle.acceleration = MAX_SPEED;
-		vehicle.modelVelocity.set( 0, 0, 0 );
+		vehicle.linearSpeed = driveSpeed;
+		vehicle.angularSpeed = THREE.MathUtils.clamp( motion.yawRate, - 4, 4 );
+		vehicle.acceleration = driveSpeed + 0.25 * driveSpeed * Math.abs( driveSpeed );
+		vehicle.modelVelocity.set( velocity.x, velocity.y, velocity.z );
 		vehicle.inputX = 0;
-		vehicle.inputZ = 1;
+		vehicle.inputZ = 0;
 		vehicle.driftIntensity = 0;
 
 		if ( vehicle.bodyNode ) {
@@ -532,9 +553,9 @@ export class GameApp {
 
 		if ( this.sphereBody && this.world ) {
 			rigidBody.setPosition( this.world, this.sphereBody, [ pose.x, sphereY, pose.z ], false );
-			rigidBody.setLinearVelocity( this.world, this.sphereBody, [ 0, 0, 0 ] );
-			rigidBody.setAngularVelocity( this.world, this.sphereBody, [ 0, 0, 0 ] );
 			rigidBody.clearForces( this.sphereBody );
+			rigidBody.setLinearVelocity( this.world, this.sphereBody, [ velocity.x, velocity.y, velocity.z ] );
+			rigidBody.setAngularVelocity( this.world, this.sphereBody, [ rollingAngularX, 0, rollingAngularZ ] );
 		}
 	}
 

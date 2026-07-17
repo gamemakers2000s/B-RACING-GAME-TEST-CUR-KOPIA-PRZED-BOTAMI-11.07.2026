@@ -124,6 +124,58 @@ export function practiceResetTime( lapTime, leadSeconds = PRACTICE_RESET_LEAD_SE
 	return lapTime - leadSeconds;
 }
 
+/**
+ * Estimate local PB motion from a short symmetric window around a lap time.
+ * Averaging pose deltas filters per-frame physics jitter without changing the
+ * lap-synced pose used by the ghost itself.
+ * @param {GhostPose[]} poses
+ * @param {number} timeSeconds
+ * @param {number} [sampleRadiusSeconds]
+ * @returns {{ velocity: { x: number, y: number, z: number }, yawRate: number } | null}
+ */
+export function estimatePoseMotionAtTime( poses, timeSeconds, sampleRadiusSeconds = 0.1 ) {
+	if ( poses.length < 2 || ! Number.isFinite( timeSeconds ) ) return null;
+
+	const firstTime = poses[ 0 ].t;
+	const lastTime = poses[ poses.length - 1 ].t;
+	const radius = Number.isFinite( sampleRadiusSeconds )
+		? Math.max( 0.001, sampleRadiusSeconds )
+		: 0.1;
+	const fromTime = Math.max( firstTime, timeSeconds - radius );
+	const toTime = Math.min( lastTime, timeSeconds + radius );
+	const span = toTime - fromTime;
+	if ( span <= 1e-4 ) return null;
+
+	const from = samplePoseAtTime( poses, fromTime, { loop: false } );
+	const to = samplePoseAtTime( poses, toTime, { loop: false } );
+	if ( ! from || ! to ) return null;
+
+	const fromHeading = poseHeading( from );
+	const toHeading = poseHeading( to );
+	let headingDelta = toHeading - fromHeading;
+	while ( headingDelta > Math.PI ) headingDelta -= Math.PI * 2;
+	while ( headingDelta < - Math.PI ) headingDelta += Math.PI * 2;
+
+	return {
+		velocity: {
+			x: ( to.x - from.x ) / span,
+			y: ( to.y - from.y ) / span,
+			z: ( to.z - from.z ) / span,
+		},
+		yawRate: headingDelta / span,
+	};
+}
+
+/**
+ * Heading of the pose's local +Z axis projected onto the ground plane.
+ * @param {GhostPose} pose
+ */
+function poseHeading( pose ) {
+	const forwardX = 2 * ( pose.qx * pose.qz + pose.qw * pose.qy );
+	const forwardZ = 1 - 2 * ( pose.qx * pose.qx + pose.qy * pose.qy );
+	return Math.atan2( forwardX, forwardZ );
+}
+
 export class GhostPlayer {
 
 	/**
@@ -160,6 +212,14 @@ export class GhostPlayer {
 	 */
 	sampleAt( timeSeconds ) {
 		return samplePoseAtTime( this._poses, timeSeconds, { loop: false } );
+	}
+
+	/**
+	 * @param {number} timeSeconds
+	 * @returns {{ velocity: { x: number, y: number, z: number }, yawRate: number } | null}
+	 */
+	sampleMotionAt( timeSeconds ) {
+		return estimatePoseMotionAtTime( this._poses, timeSeconds );
 	}
 
 	/**

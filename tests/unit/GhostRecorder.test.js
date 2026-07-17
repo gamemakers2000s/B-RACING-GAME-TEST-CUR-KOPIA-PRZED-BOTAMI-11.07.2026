@@ -7,7 +7,13 @@ import {
 	loadGhostRecording,
 	saveGhostRecording,
 } from '../../js/GhostRecorder.js';
-import { lerpPose, samplePoseAtTime, wrapPlayTime, practiceResetTime } from '../../js/GhostPlayer.js';
+import {
+	estimatePoseMotionAtTime,
+	lerpPose,
+	practiceResetTime,
+	samplePoseAtTime,
+	wrapPlayTime,
+} from '../../js/GhostPlayer.js';
 
 function pose( overrides ) {
 	return {
@@ -234,5 +240,29 @@ describe( 'GhostPlayer sampling', () => {
 		expect( practiceResetTime( 0.5 ) ).toBeNull();
 		expect( practiceResetTime( 0.4 ) ).toBeNull();
 		expect( practiceResetTime( NaN ) ).toBeNull();
+	} );
+
+	it( 'estimates local velocity and yaw rate around a practice reset pose', () => {
+		const poses = [
+			pose( { t: 0, x: -4, y: 0, z: 1, qw: 1 } ),
+			pose( { t: 1, x: 2, y: 1, z: 9, qy: Math.SQRT1_2, qw: Math.SQRT1_2 } ),
+			pose( { t: 2, x: 8, y: 2, z: 17, qy: 1, qw: 0 } ),
+		];
+		const motion = estimatePoseMotionAtTime( poses, 1, 0.1 );
+		expect( motion.velocity.x ).toBeCloseTo( 6, 5 );
+		expect( motion.velocity.y ).toBeCloseTo( 1, 5 );
+		expect( motion.velocity.z ).toBeCloseTo( 8, 5 );
+		expect( motion.yawRate ).toBeCloseTo( Math.PI / 2, 5 );
+	} );
+
+	it( 'uses a one-sided motion window near a recording endpoint', () => {
+		const poses = [
+			pose( { t: 0, z: 0 } ),
+			pose( { t: 1, z: 10 } ),
+		];
+		const motion = estimatePoseMotionAtTime( poses, 1, 0.2 );
+		expect( motion.velocity.z ).toBeCloseTo( 10, 5 );
+		expect( motion.yawRate ).toBeCloseTo( 0, 5 );
+		expect( estimatePoseMotionAtTime( [ poses[ 0 ] ], 0 ) ).toBeNull();
 	} );
 } );

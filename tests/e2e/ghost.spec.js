@@ -34,6 +34,47 @@ function buildGhostPayload() {
 	} );
 }
 
+/**
+ * Two-second PB moving at 10 world units/s along the finish straight (+Z).
+ * At the R reset time (1.5s), the pose is two units before the finish line.
+ */
+function buildPracticeResetGhostPayload() {
+	const sampleCount = 120;
+	const x = 3.74625;
+	const y = 0;
+	const startZ = - 13.25375;
+	const speed = 10;
+	const a = [
+		0,
+		Math.round( x * 1000 ),
+		Math.round( y * 1000 ),
+		Math.round( startZ * 1000 ),
+		0, 0, 0, 10000, 0, 0,
+	];
+	const d = [];
+	let prevTime = a[ 0 ];
+	let prevZ = a[ 3 ];
+	for ( let i = 1; i <= sampleCount; i ++ ) {
+		const time = Math.round( ( i / 60 ) * 10000 );
+		const z = Math.round( ( startZ + speed * i / 60 ) * 1000 );
+		d.push(
+			time - prevTime,
+			0,
+			0,
+			z - prevZ,
+			0, 0, 0, 0, 0, 0,
+		);
+		prevTime = time;
+		prevZ = z;
+	}
+	return JSON.stringify( {
+		v: 2,
+		lapTime: 2,
+		a,
+		d,
+	} );
+}
+
 test.describe( 'ghost', () => {
 	test( 'plays a stored best-lap ghost while the lap timer is running', async ( { page } ) => {
 		await page.addInitScript( ( { key, payload } ) => {
@@ -155,5 +196,41 @@ test.describe( 'ghost', () => {
 		expect( info.syncMode ).toBe( 'lap' );
 		expect( info.playTime ).toBe( 0 );
 		expect( info.position.x ).toBeCloseTo( 0, 1 );
+	} );
+
+	test( 'practice reset restores PB pose, lap time, and rolling pace without turbo', async ( { page } ) => {
+		await page.addInitScript( ( { key, payload } ) => {
+			localStorage.setItem( key, payload );
+		}, { key: GHOST_KEY, payload: buildPracticeResetGhostPayload() } );
+
+		const game = new GamePage( page );
+		await game.open();
+		await game.setInput( FULL_THROTTLE );
+
+		await page.keyboard.down( 'r' );
+		await game.step( 1 );
+		await page.keyboard.up( 'r' );
+
+		let state = await game.getState();
+		let ghost = await page.evaluate( () => window.__GAME_DEBUG__.getGhostInfo() );
+		expect( state.lap.currentTime ).toBeCloseTo( 1.5 + 1 / 60, 2 );
+		expect( ghost.playTime ).toBeCloseTo( state.lap.currentTime, 3 );
+		expect( state.vehicle.position[ 2 ] ).toBeCloseTo( ghost.position.z, 0 );
+		expect( state.vehicle.speed ).toBeGreaterThan( 8 );
+		expect( state.vehicle.speed ).toBeLessThan( 12 );
+		expect( ghost.recorderActive ).toBe( true );
+
+		await game.step( 6 );
+		state = await game.getState();
+		ghost = await page.evaluate( () => window.__GAME_DEBUG__.getGhostInfo() );
+		expect( state.vehicle.speed ).toBeGreaterThan( 8 );
+		expect( state.vehicle.speed ).toBeLessThan( 12 );
+		expect( Math.abs( state.vehicle.position[ 2 ] - ghost.position.z ) ).toBeLessThan( 1 );
+
+		await game.step( 8 );
+		state = await game.getState();
+		expect( state.lap.number ).toBe( 2 );
+		expect( state.lap.lastTime ).toBeGreaterThan( 1.5 );
+		expect( state.lap.lastTime ).toBeLessThan( 2 );
 	} );
 } );

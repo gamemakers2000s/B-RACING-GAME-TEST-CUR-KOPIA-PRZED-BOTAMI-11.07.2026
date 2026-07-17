@@ -77,9 +77,10 @@ Storage namespace: `racing.*` in normal play, `racing.test.*` when `?test=1` —
 ## Practice reset (R)
 
 - **Key:** `R` (edge-triggered; ignored while settings are open or a form field is focused).
-- Before any lap finish in this session: soft reset to **spawn** (time 0, checkpoints cleared, speed 0). Does not clear best lap / medals.
-- After ≥1 finished lap in this session **and** a ghost/PB recording exists with duration ≥ 2s: teleport to ghost pose at `lapTime − 2`, with velocity from nearby poses; lap timer armed so all checkpoints are already cleared (finish-only). Ghost recorder is seeded with poses up to that time so a new PB can still save a full lap.
-- Otherwise falls back to spawn reset.
+- With a stored ghost/PB longer than 0.5 s: always teleport to its pose at `lapTime − 0.5`, arm all checkpoints (finish-only), lap-sync the ghost to the same time, and seed the recorder with PB poses through that time.
+- The player's linear and rolling angular velocity are reconstructed from a short local window of PB poses. `linearSpeed` is set to the matching drive scale so normal drive maintains that pace without stacking a second "turbo" velocity or accelerating from rest.
+- Without a PB recording, or when its duration is ≤ 0.5 s: no-op.
+- Does not clear best lap / medals and does not call the full restart flow.
 
 ## Speedometer
 
