@@ -34,6 +34,7 @@ const VEHICLE_SPHERE_RADIUS = 0.5;
 // Keep this local so the frozen Vehicle API does not need a new export.
 const WORLD_SPEED_PER_DRIVE_UNIT = 12.5;
 const MAX_REVERSE_SPEED = MAX_SPEED / 3;
+const MAX_GHOST_PLAYBACK_SPEED = MAX_SPEED * WORLD_SPEED_PER_DRIVE_UNIT;
 
 export class GameApp {
 
@@ -322,7 +323,11 @@ export class GameApp {
 				const ghostStorageKey = storageKey( this.runtime, 'ghost.' ) + this.trackId;
 				this._ghostStorageKey = ghostStorageKey;
 				this.ghostRecorder = new GhostRecorder( { storageKey: ghostStorageKey } );
-				this.ghostPlayer = new GhostPlayer( { car: ghostCar, storageKey: ghostStorageKey } );
+				this.ghostPlayer = new GhostPlayer( {
+					car: ghostCar,
+					storageKey: ghostStorageKey,
+					maxPlaybackSpeed: MAX_GHOST_PLAYBACK_SPEED,
+				} );
 			}
 		}
 
@@ -467,7 +472,7 @@ export class GameApp {
 	}
 
 	/**
-	 * R key: jump to PB ghost state 0.5s before finish (same pose + pace). No-op without usable PB.
+	 * R key: jump to PB ghost state 0.8s before finish (same pose + pace). No-op without usable PB.
 	 */
 	resetLapPractice() {
 		if ( ! this.ready || this.destroyed || ! this.vehicle || ! this.lapTimer?.enabled ) return;

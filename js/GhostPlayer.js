@@ -111,8 +111,31 @@ export function samplePoseAtTime( poses, timeSeconds, options = {} ) {
 	return lerpPose( a, b, alpha );
 }
 
+/**
+ * Limit an implausible recorded position jump while preserving normal PB poses exactly.
+ * @param {GhostPose} previous
+ * @param {GhostPose} desired
+ * @param {number} elapsed
+ * @param {number} maxSpeed
+ * @returns {GhostPose}
+ */
+export function limitPoseTravelSpeed( previous, desired, elapsed, maxSpeed ) {
+	if ( ! Number.isFinite( elapsed ) || elapsed <= 0 ) return { ...desired };
+	if ( ! Number.isFinite( maxSpeed ) || maxSpeed <= 0 ) return { ...desired };
+
+	const dx = desired.x - previous.x;
+	const dz = desired.z - previous.z;
+	const distance = Math.hypot( dx, dz );
+	const maxDistance = maxSpeed * elapsed;
+	if ( distance <= maxDistance || distance <= 1e-6 ) return { ...desired };
+
+	const limited = lerpPose( previous, desired, maxDistance / distance );
+	limited.t = desired.t;
+	return limited;
+}
+
 /** Seconds before PB finish for practice reset (R). */
-export const PRACTICE_RESET_LEAD_SECONDS = 0.5;
+export const PRACTICE_RESET_LEAD_SECONDS = 0.8;
 
 /**
  * @param {number} lapTime
@@ -182,15 +205,21 @@ export class GhostPlayer {
 	 * @param {{
 	 *   car: import('./GhostCar.js').GhostCar,
 	 *   storageKey: string,
+	 *   maxPlaybackSpeed?: number,
 	 * }} options
 	 */
 	constructor( options ) {
 		this.car = options.car;
 		this.storageKey = options.storageKey;
+		this.maxPlaybackSpeed = Number.isFinite( options.maxPlaybackSpeed )
+			? Math.max( 0, options.maxPlaybackSpeed )
+			: Infinity;
 		/** @type {GhostPose[]} */
 		this._poses = [];
 		this._duration = 0;
 		this._playTime = 0;
+		/** @type {GhostPose | null} */
+		this._displayPose = null;
 		/** @type {number[]} */
 		this._splits = [];
 		/** @type {'lap' | 'free'} */
@@ -219,7 +248,21 @@ export class GhostPlayer {
 	 * @returns {{ velocity: { x: number, y: number, z: number }, yawRate: number } | null}
 	 */
 	sampleMotionAt( timeSeconds ) {
-		return estimatePoseMotionAtTime( this._poses, timeSeconds );
+		const motion = estimatePoseMotionAtTime( this._poses, timeSeconds );
+		if ( ! motion ) return null;
+
+		const speed = Math.hypot( motion.velocity.x, motion.velocity.z );
+		if ( speed <= this.maxPlaybackSpeed || speed <= 1e-6 ) return motion;
+
+		const scale = this.maxPlaybackSpeed / speed;
+		return {
+			velocity: {
+				x: motion.velocity.x * scale,
+				y: motion.velocity.y,
+				z: motion.velocity.z * scale,
+			},
+			yawRate: motion.yawRate,
+		};
 	}
 
 	/**
@@ -267,6 +310,7 @@ export class GhostPlayer {
 		this._poses = [];
 		this._duration = 0;
 		this._playTime = 0;
+		this._displayPose = null;
 		this._splits = [];
 		this._syncMode = 'lap';
 		this.car.setVisible( false );
@@ -308,7 +352,8 @@ export class GhostPlayer {
 			return;
 		}
 		// Always use recording start (poses[0]) — preserves best-lap entry speed/pose.
-		this.car.setPose( this._poses[ 0 ] );
+		this._displayPose = { ...this._poses[ 0 ] };
+		this.car.setPose( this._displayPose );
 		this.car.setVisible( true );
 	}
 
@@ -322,16 +367,23 @@ export class GhostPlayer {
 			return;
 		}
 
+		const previousTime = this._playTime;
 		const t = Number.isFinite( lapTimeSeconds ) ? Math.max( 0, lapTimeSeconds ) : 0;
 		this._playTime = t;
 		this._syncMode = 'lap';
 
-		const pose = samplePoseAtTime( this._poses, t, { loop: false } );
-		if ( ! pose ) {
+		const desiredPose = samplePoseAtTime( this._poses, t, { loop: false } );
+		if ( ! desiredPose ) {
 			this.car.setVisible( false );
 			return;
 		}
 
+		const elapsed = t - previousTime;
+		const isContinuousStep = elapsed > 0 && elapsed <= 0.25;
+		const pose = this._displayPose && isContinuousStep
+			? limitPoseTravelSpeed( this._displayPose, desiredPose, elapsed, this.maxPlaybackSpeed )
+			: desiredPose;
+		this._displayPose = { ...pose };
 		this.car.setPose( pose );
 		this.car.setVisible( true );
 	}
@@ -356,7 +408,8 @@ export class GhostPlayer {
 			return;
 		}
 
-		this.car.setPose( pose );
+		this._displayPose = { ...pose };
+		this.car.setPose( this._displayPose );
 		this.car.setVisible( true );
 	}
 
@@ -366,6 +419,7 @@ export class GhostPlayer {
 		this._poses = [];
 		this._duration = 0;
 		this._playTime = 0;
+		this._displayPose = null;
 		this._syncMode = 'lap';
 	}
 

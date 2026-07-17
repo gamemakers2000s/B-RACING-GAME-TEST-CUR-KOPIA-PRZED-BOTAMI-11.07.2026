@@ -9,6 +9,7 @@ import {
 } from '../../js/GhostRecorder.js';
 import {
 	estimatePoseMotionAtTime,
+	limitPoseTravelSpeed,
 	lerpPose,
 	practiceResetTime,
 	samplePoseAtTime,
@@ -234,11 +235,11 @@ describe( 'GhostPlayer sampling', () => {
 		expect( mid.qw ).toBeCloseTo( Math.SQRT1_2, 5 );
 	} );
 
-	it( 'computes practice reset time 0.5s before finish', () => {
-		expect( practiceResetTime( 10 ) ).toBe( 9.5 );
-		expect( practiceResetTime( 1 ) ).toBeCloseTo( 0.5 );
-		expect( practiceResetTime( 0.5 ) ).toBeNull();
-		expect( practiceResetTime( 0.4 ) ).toBeNull();
+	it( 'computes practice reset time 0.8s before finish', () => {
+		expect( practiceResetTime( 10 ) ).toBe( 9.2 );
+		expect( practiceResetTime( 1 ) ).toBeCloseTo( 0.2 );
+		expect( practiceResetTime( 0.8 ) ).toBeNull();
+		expect( practiceResetTime( 0.7 ) ).toBeNull();
 		expect( practiceResetTime( NaN ) ).toBeNull();
 	} );
 
@@ -264,5 +265,16 @@ describe( 'GhostPlayer sampling', () => {
 		expect( motion.velocity.z ).toBeCloseTo( 10, 5 );
 		expect( motion.yawRate ).toBeCloseTo( 0, 5 );
 		expect( estimatePoseMotionAtTime( [ poses[ 0 ] ], 0 ) ).toBeNull();
+	} );
+
+	it( 'limits only ghost pose jumps that exceed the physical playback speed', () => {
+		const previous = pose( { t: 1, x: 0, z: 0 } );
+		const normal = pose( { t: 1.1, x: 1, z: 0 } );
+		const spike = pose( { t: 1.1, x: 4, z: 0 } );
+		expect( limitPoseTravelSpeed( previous, normal, 0.1, 18.75 ) ).toEqual( normal );
+
+		const limited = limitPoseTravelSpeed( previous, spike, 0.1, 18.75 );
+		expect( limited.x ).toBeCloseTo( 1.875, 5 );
+		expect( limited.t ).toBe( spike.t );
 	} );
 } );
