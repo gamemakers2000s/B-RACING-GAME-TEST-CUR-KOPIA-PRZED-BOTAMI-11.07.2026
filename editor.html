@@ -53,6 +53,28 @@
 			color: #fff;
 			box-shadow: 0 2px 6px rgba(31, 36, 48, 0.25);
 		}
+		#toolbar button.endpoint-tool {
+			min-width: 34px;
+			padding-inline: 10px;
+			font-size: 11px;
+			font-weight: 900;
+			letter-spacing: 0.04em;
+		}
+		#toolbar button.endpoint-tool[data-endpoint="start"] {
+			color: #27834a;
+		}
+		#toolbar button.endpoint-tool[data-endpoint="finish"] {
+			color: #b44b25;
+		}
+		#toolbar button.endpoint-tool.active {
+			color: #fff;
+		}
+		#toolbar button.endpoint-tool[data-endpoint="start"].active {
+			background: #27834a;
+		}
+		#toolbar button.endpoint-tool[data-endpoint="finish"].active {
+			background: #b44b25;
+		}
 
 		.separator {
 			width: 1px;
@@ -78,6 +100,110 @@
 		#toolbar button.danger:hover {
 			background: rgba(220, 100, 60, 0.12);
 			color: #a64b25;
+		}
+		#toolbar button:disabled {
+			opacity: 0.38;
+			cursor: not-allowed;
+			box-shadow: none;
+			filter: grayscale(0.45);
+		}
+
+		#layout-switch {
+			position: absolute;
+			top: 16px;
+			left: 50%;
+			z-index: 12;
+			display: flex;
+			gap: 4px;
+			padding: 4px;
+			transform: translateX(-50%);
+			border: 1px solid rgba(255,255,255,.7);
+			border-radius: 999px;
+			background: rgba(255,255,255,.78);
+			box-shadow: 0 8px 24px rgba(31,36,48,.14);
+			backdrop-filter: blur(18px);
+		}
+		#layout-switch button {
+			padding: 8px 14px;
+			border: 0;
+			border-radius: 999px;
+			background: transparent;
+			color: #58616d;
+			font: inherit;
+			font-size: 12px;
+			font-weight: 700;
+			cursor: pointer;
+		}
+		#layout-switch button.active {
+			background: #1f2430;
+			color: #fff;
+		}
+
+		#validation-panel {
+			position: absolute;
+			top: 16px;
+			left: 16px;
+			z-index: 11;
+			width: min(360px, calc(100vw - 32px));
+			max-height: min(64vh, 560px);
+			overflow: auto;
+			padding: 16px;
+			border: 1px solid rgba(255,255,255,.75);
+			border-radius: 18px;
+			background: rgba(255,255,255,.78);
+			box-shadow: 0 16px 44px rgba(31,36,48,.16);
+			backdrop-filter: blur(20px);
+			color: #1f2430;
+		}
+		.validation-panel__status {
+			display: flex;
+			align-items: center;
+			gap: 9px;
+			margin-bottom: 10px;
+			font-size: 13px;
+			font-weight: 800;
+		}
+		.validation-panel__dot {
+			width: 9px;
+			height: 9px;
+			border-radius: 50%;
+			background: #d5453e;
+			box-shadow: 0 0 0 5px rgba(213,69,62,.12);
+		}
+		#validation-panel.valid .validation-panel__dot {
+			background: #45a762;
+			box-shadow: 0 0 0 5px rgba(69,167,98,.12);
+		}
+		#validation-list {
+			display: grid;
+			gap: 7px;
+			margin: 0;
+			padding: 0;
+			list-style: none;
+		}
+		#validation-list button {
+			width: 100%;
+			padding: 9px 10px;
+			border: 0;
+			border-radius: 10px;
+			background: rgba(213,69,62,.08);
+			color: #5e2926;
+			text-align: left;
+			cursor: pointer;
+		}
+		.validation-code {
+			display: block;
+			margin-bottom: 3px;
+			color: #ae332d;
+			font-size: 10px;
+			font-weight: 900;
+			letter-spacing: .08em;
+		}
+		.validation-message { font-size: 12px; line-height: 1.35; }
+		.validation-panel__hint {
+			margin: 0;
+			color: #647078;
+			font-size: 12px;
 		}
 
 		#toast {
@@ -121,9 +247,33 @@
 		#github-link:hover { background: #fff; }
 		#github-link svg { display: block; width: 20px; height: 20px; }
 
+		@media (max-width: 760px) {
+			#validation-panel {
+				top: 62px;
+				max-height: 30vh;
+			}
+			#toolbar {
+				bottom: 10px;
+				max-width: calc(100vw - 16px);
+				overflow-x: auto;
+			}
+			#map-library { display: none; }
+		}
+
 	</style>
 </head>
 <body>
+	<div id="layout-switch" role="group" aria-label="Track layout">
+		<button type="button" class="active" data-layout="circuit">Circuit</button>
+		<button type="button" data-layout="point-to-point">Point-to-point</button>
+	</div>
+	<aside id="validation-panel" aria-live="polite" data-testid="track-validation-panel">
+		<div class="validation-panel__status">
+			<span class="validation-panel__dot" aria-hidden="true"></span>
+			<span id="validation-status">Checking track…</span>
+		</div>
+		<div id="validation-content"></div>
+	</aside>
 	<a id="github-link" href="https://github.com/mrdoob/Starter-Kit-Racing" aria-label="View source on GitHub">
 		<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.65.5.5 5.65.5 12c0 5.08 3.29 9.39 7.86 10.91.58.11.79-.25.79-.56v-2.05c-3.2.7-3.88-1.36-3.88-1.36-.52-1.34-1.28-1.69-1.28-1.69-1.05-.71.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.71 1.26 3.37.96.1-.75.4-1.26.73-1.55-2.55-.29-5.23-1.28-5.23-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.51-1.46.11-3.05 0 0 .97-.31 3.18 1.18.92-.26 1.91-.39 2.89-.39.98 0 1.97.13 2.89.39 2.21-1.5 3.18-1.18 3.18-1.18.62 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.69 5.39-5.25 5.68.41.36.78 1.06.78 2.13v3.16c0 .31.21.67.79.56C20.21 21.39 23.5 17.07 23.5 12 23.5 5.65 18.35.5 12 .5z"/></svg>
 	</a>
@@ -140,6 +290,8 @@
 		<button id="btn-checkpoint" title="Checkpoint (4)" aria-label="Checkpoint">
 			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4v16"/><path d="M20 4v16"/><path d="M4 12h16"/><circle cx="12" cy="12" r="2" fill="currentColor"/></svg>
 		</button>
+		<button id="btn-start" class="endpoint-tool" data-endpoint="start" title="Set start point (5)" aria-label="Set start point" hidden>START</button>
+		<button id="btn-finish" class="endpoint-tool" data-endpoint="finish" title="Set finish point (6)" aria-label="Set finish point" hidden>FINISH</button>
 		<div class="separator"></div>
 		<select id="map-library" title="Map library" aria-label="Map library" style="max-width:9rem;height:2.25rem;border-radius:8px;border:1px solid rgba(0,0,0,0.12);padding:0 0.4rem;background:#fff;color:#1f2430;">
 			<option value="">Library…</option>
@@ -172,9 +324,11 @@
 	} from './js/rendering/QualitySettings.js';
 	import {
 		loadTrackMap,
+		loadTrackMapResult,
 		loadTrackIndex,
 		serializeTrackMap,
 		storeDraftTrackMap,
+		validateTrackMap,
 	} from './js/maps/TrackMap.js';
 
 	const editorParams = new URLSearchParams( location.search );
@@ -216,7 +370,9 @@
 	let checkpoints = [];
 	let currentTrackId = 'default';
 	let currentTrackName = 'Default';
-	let tool = 'road'; // 'road', 'erase', 'pan', 'checkpoint'
+	let trackLayout = 'circuit';
+	let lastValidation = null;
+	let tool = 'road'; // 'road', 'erase', 'pan', 'checkpoint', 'start', 'finish'
 
 	function cellKey( gx, gz ) { return gx + ',' + gz; }
 
@@ -288,6 +444,10 @@
 	checkpointGroup.position.y = - 0.5;
 	checkpointGroup.scale.setScalar( GRID_SCALE );
 	scene.add( checkpointGroup );
+	const validationGroup = new THREE.Group();
+	validationGroup.position.y = - 0.5;
+	validationGroup.scale.setScalar( GRID_SCALE );
+	scene.add( validationGroup );
 	let ghostMesh = null;
 
 	// ─── Camera (orthographic, top-down) ──────────────────────
@@ -575,10 +735,17 @@
 
 		if ( cell.mesh ) trackGroup.remove( cell.mesh );
 
-		const src = models[ cell.type ];
+		// The tall finish gantry obscures a top-down point-to-point editor.
+		// Render the authored finish connector as road and place a clear decal
+		// over it; the saved map still retains `track-finish`.
+		const visualType = trackLayout === 'point-to-point' && cell.isFinish
+			? 'track-straight'
+			: cell.type;
+		const src = models[ visualType ];
 		if ( ! src ) return;
 
 		const mesh = src.clone();
+		mesh.userData.editorVisualType = visualType;
 		mesh.position.set( ( gx + 0.5 ) * CELL_RAW, 0.5, ( gz + 0.5 ) * CELL_RAW );
 		mesh.rotation.y = THREE.MathUtils.degToRad( ORIENT_DEG[ cell.orient ] || 0 );
 		mesh.traverse( ( c ) => {
@@ -811,6 +978,122 @@
 
 	}
 
+	function endpointCells() {
+
+		return [ ...grid.entries() ]
+			.filter( ( [ key ] ) => {
+				const [ gx, gz ] = key.split( ',' ).map( Number );
+				return connectedExitCount( gx, gz ) === 1;
+			} )
+			.map( ( [ key, cell ] ) => {
+				const [ gx, gz ] = key.split( ',' ).map( Number );
+				return { gx, gz, cell };
+			} );
+
+	}
+
+	function outwardOrientForEndpoint( gx, gz, cell ) {
+
+		const exits = getCellExits( cell );
+		const connected = exits & getConnectivityMask( gx, gz );
+		const open = exits & ( ~ connected ) & 15;
+		if ( bitCount( open ) !== 1 ) return null;
+		if ( open === 4 ) return 0;
+		if ( open === 8 ) return 10;
+		if ( open === 2 ) return 16;
+		if ( open === 1 ) return 22;
+		return null;
+
+	}
+
+	function assignFinishEndpoint( gx, gz ) {
+
+		const target = grid.get( cellKey( gx, gz ) );
+		if ( ! target ) return false;
+		if ( target.isFinish ) return true;
+		if ( connectedExitCount( gx, gz ) !== 1 ) {
+			showToast( 'Finish must be placed on an open endpoint' );
+			return false;
+		}
+		if ( target.type === 'track-corner' ) {
+			showToast( 'Finish needs a straight endpoint' );
+			return false;
+		}
+		const orient = outwardOrientForEndpoint( gx, gz, target );
+		if ( orient === null ) {
+			showToast( 'Finish direction cannot be resolved here' );
+			return false;
+		}
+
+		let previous = null;
+		for ( const [ key, cell ] of grid ) {
+			if ( ! cell.isFinish ) continue;
+			const [ oldGx, oldGz ] = key.split( ',' ).map( Number );
+			previous = { gx: oldGx, gz: oldGz, cell };
+			break;
+		}
+		if ( previous ) {
+			previous.cell.type = 'track-straight';
+			previous.cell.isFinish = false;
+			placeMesh( previous.gx, previous.gz, previous.cell );
+		}
+
+		target.type = 'track-finish';
+		target.isFinish = true;
+		target.orient = orient;
+		removeCheckpointsAt( gx, gz );
+		checkpoints = checkpoints
+			.slice()
+			.reverse()
+			.map( ( checkpoint ) => ( {
+				...checkpoint,
+				orient: ORIENT_FLIP[ checkpoint.orient ] ?? checkpoint.orient,
+			} ) );
+		rebuildCheckpointMarkers();
+		placeMesh( gx, gz, target );
+		save();
+		return true;
+
+	}
+
+	function setRouteEndpoint( kind, gx, gz ) {
+
+		if ( trackLayout !== 'point-to-point' ) {
+			showToast( 'Start and finish tools are for point-to-point tracks' );
+			return false;
+		}
+		const endpoints = endpointCells();
+		if ( endpoints.length !== 2 ) {
+			showToast( 'Create one path with exactly two endpoints first' );
+			return false;
+		}
+		const target = endpoints.find( ( entry ) => entry.gx === gx && entry.gz === gz );
+		if ( ! target ) {
+			showToast( 'Choose one of the two open route endpoints' );
+			return false;
+		}
+
+		if ( kind === 'finish' ) {
+			const moved = assignFinishEndpoint( gx, gz );
+			if ( moved ) showToast( 'Finish moved' );
+			return moved;
+		}
+
+		if ( ! target.cell.isFinish ) {
+			showToast( 'Start is already set here' );
+			return true;
+		}
+		const opposite = endpoints.find( ( entry ) => entry !== target );
+		if ( ! opposite ) {
+			showToast( 'Draw a second endpoint before setting start' );
+			return false;
+		}
+		const moved = assignFinishEndpoint( opposite.gx, opposite.gz );
+		if ( moved ) showToast( 'Start moved — route direction reversed' );
+		return moved;
+
+	}
+
 	// ─── Ghost preview ────────────────────────────────────────
 
 	// Neighbor cells whose meshes are temporarily swapped during ghost preview
@@ -953,6 +1236,194 @@
 
 	}
 
+	function focusCell( cell ) {
+
+		if ( ! cell ) return;
+		const x = ( cell.gx + 0.5 ) * cellWorld;
+		const z = ( cell.gz + 0.5 ) * cellWorld + camOffsetZ;
+		camTarget.set( x, 0, z );
+		camera.position.set( x, 50, z );
+		camera.lookAt( x, 0, z );
+
+	}
+
+	function createEndpointDecal( endpoint, kind ) {
+
+		const canvas = document.createElement( 'canvas' );
+		canvas.width = 512;
+		canvas.height = 192;
+		const ctx = canvas.getContext( '2d' );
+		ctx.clearRect( 0, 0, canvas.width, canvas.height );
+
+		if ( kind === 'finish' ) {
+			const square = 32;
+			for ( let row = 0; row < 2; row ++ ) {
+				for ( let col = 0; col < 16; col ++ ) {
+					ctx.fillStyle = ( row + col ) % 2 === 0 ? '#f7f5ed' : '#20252b';
+					ctx.fillRect( col * square, row * square, square, square );
+				}
+			}
+			ctx.fillStyle = 'rgba(31,36,48,.92)';
+			ctx.fillRect( 116, 75, 280, 92 );
+			ctx.fillStyle = '#ff8354';
+			ctx.font = '900 56px sans-serif';
+			ctx.textAlign = 'center';
+			ctx.textBaseline = 'middle';
+			ctx.fillText( 'FINISH', 256, 122 );
+		} else {
+			ctx.fillStyle = '#4bd177';
+			ctx.fillRect( 0, 0, 512, 28 );
+			ctx.fillStyle = 'rgba(31,36,48,.92)';
+			ctx.fillRect( 116, 48, 280, 96 );
+			ctx.fillStyle = '#75e398';
+			ctx.font = '900 56px sans-serif';
+			ctx.textAlign = 'center';
+			ctx.textBaseline = 'middle';
+			ctx.fillText( 'START', 256, 96 );
+			ctx.fillStyle = '#4bd177';
+			ctx.beginPath();
+			ctx.moveTo( 228, 184 );
+			ctx.lineTo( 284, 184 );
+			ctx.lineTo( 256, 150 );
+			ctx.closePath();
+			ctx.fill();
+		}
+
+		const texture = new THREE.CanvasTexture( canvas );
+		texture.colorSpace = THREE.SRGBColorSpace;
+		texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
+		const material = new THREE.MeshBasicMaterial( {
+			map: texture,
+			transparent: true,
+			depthTest: false,
+			side: THREE.DoubleSide,
+		} );
+		const mesh = new THREE.Mesh(
+			new THREE.PlaneGeometry( CELL_RAW * 0.88, CELL_RAW * 0.33 ),
+			material,
+		);
+		mesh.position.set(
+			( endpoint.gx + 0.5 ) * CELL_RAW,
+			1.18,
+			( endpoint.gz + 0.5 ) * CELL_RAW,
+		);
+		mesh.rotation.x = - Math.PI / 2;
+		mesh.rotation.z = - THREE.MathUtils.degToRad( ORIENT_DEG[ endpoint.orient ] || 0 );
+		mesh.renderOrder = 22;
+		mesh.userData.endpointKind = kind;
+		return mesh;
+
+	}
+
+	function rebuildValidationMarkers( validation ) {
+
+		while ( validationGroup.children.length > 0 ) {
+			const child = validationGroup.children[ 0 ];
+			validationGroup.remove( child );
+			child.material?.map?.dispose?.();
+			child.geometry?.dispose?.();
+			child.material?.dispose?.();
+		}
+
+		const marked = new Set();
+		for ( const error of validation.errors ) {
+			const locations = error.cells || ( error.cell ? [ error.cell ] : [] );
+			for ( const location of locations ) {
+				const key = cellKey( location.gx, location.gz );
+				if ( marked.has( key ) ) continue;
+				marked.add( key );
+				const marker = new THREE.Mesh(
+					new THREE.BoxGeometry( CELL_RAW * 0.96, 0.15, CELL_RAW * 0.96 ),
+					new THREE.MeshBasicMaterial( {
+						color: 0xe33f36,
+						transparent: true,
+						opacity: 0.52,
+						depthTest: false,
+					} ),
+				);
+				marker.position.set(
+					( location.gx + 0.5 ) * CELL_RAW,
+					1.05,
+					( location.gz + 0.5 ) * CELL_RAW,
+				);
+				marker.renderOrder = 20;
+				validationGroup.add( marker );
+			}
+		}
+
+		if ( validation.layout === 'point-to-point' ) {
+			if ( validation.start ) {
+				validationGroup.add( createEndpointDecal( validation.start, 'start' ) );
+			}
+			if ( validation.finish ) {
+				validationGroup.add( createEndpointDecal( validation.finish, 'finish' ) );
+			}
+		}
+
+	}
+
+	function updateLayoutSwitch() {
+
+		document.querySelectorAll( '#layout-switch [data-layout]' ).forEach( ( button ) => {
+			button.classList.toggle( 'active', button.dataset.layout === trackLayout );
+			button.setAttribute( 'aria-pressed', String( button.dataset.layout === trackLayout ) );
+		} );
+		const isPointToPoint = trackLayout === 'point-to-point';
+		for ( const id of [ 'btn-start', 'btn-finish' ] ) {
+			const button = document.getElementById( id );
+			button.hidden = ! isPointToPoint;
+		}
+		if ( ! isPointToPoint && ( tool === 'start' || tool === 'finish' ) ) {
+			selectTool( 'road' );
+		}
+		for ( const [ key, cell ] of grid ) {
+			if ( ! cell.isFinish ) continue;
+			const [ gx, gz ] = key.split( ',' ).map( Number );
+			placeMesh( gx, gz, cell );
+		}
+
+	}
+
+	function runValidation() {
+
+		const validation = validateTrackMap( buildTrackMapPayload() );
+		lastValidation = validation;
+		const panel = document.getElementById( 'validation-panel' );
+		const status = document.getElementById( 'validation-status' );
+		const content = document.getElementById( 'validation-content' );
+		panel.classList.toggle( 'valid', validation.valid );
+		status.textContent = validation.valid
+			? `${ trackLayout === 'circuit' ? 'Circuit' : 'Point-to-point' } ready`
+			: `${ validation.errors.length } issue${ validation.errors.length === 1 ? '' : 's' }`;
+
+		if ( validation.valid ) {
+			content.innerHTML = trackLayout === 'point-to-point'
+				? '<p class="validation-panel__hint">Route ready. Use START or FINISH, then click an endpoint to reverse or move the route direction.</p>'
+				: '<p class="validation-panel__hint">All cells form one valid route. Play and export are enabled.</p>';
+		} else {
+			content.innerHTML = '<ul id="validation-list">' + validation.errors.map( ( error, index ) => {
+				const location = error.cell || error.cells?.[ 0 ] || null;
+				return `<li><button type="button" data-error-index="${ index }"${ location ? '' : ' disabled' }>` +
+					`<span class="validation-code">${ error.code }</span>` +
+					`<span class="validation-message">${ error.message }</span>` +
+				'</button></li>';
+			} ).join( '' ) + '</ul>';
+			content.querySelectorAll( '[data-error-index]' ).forEach( ( button ) => {
+				button.addEventListener( 'click', () => {
+					const error = validation.errors[ Number( button.dataset.errorIndex ) ];
+					focusCell( error.cell || error.cells?.[ 0 ] || null );
+				} );
+			} );
+		}
+
+		for ( const id of [ 'btn-play', 'btn-save-map', 'btn-download-map' ] ) {
+			document.getElementById( id ).disabled = ! validation.valid;
+		}
+		rebuildValidationMarkers( validation );
+		return validation;
+
+	}
+
 	// ─── Persistence ──────────────────────────────────────────
 
 	function buildTrackMapPayload( id = currentTrackId, name = currentTrackName ) {
@@ -960,6 +1431,7 @@
 		return {
 			id,
 			name,
+			layout: trackLayout,
 			cells: getCellsArray(),
 			checkpoints: checkpoints.map( ( cp ) => ( { gx: cp.gx, gz: cp.gz, orient: cp.orient } ) ),
 		};
@@ -974,6 +1446,9 @@
 		localStorage.setItem( 'racing-editor-checkpoints', JSON.stringify( checkpoints ) );
 		localStorage.setItem( 'racing-editor-track-id', currentTrackId );
 		localStorage.setItem( 'racing-editor-track-name', currentTrackName );
+		localStorage.setItem( 'racing-editor-track-layout', trackLayout );
+		storeDraftTrackMap( buildTrackMapPayload() );
+		runValidation();
 
 	}
 
@@ -997,6 +1472,8 @@
 
 		currentTrackId = map.id;
 		currentTrackName = map.name;
+		trackLayout = map.layout === 'point-to-point' ? 'point-to-point' : 'circuit';
+		updateLayoutSwitch();
 		applyCellsArray( map.cells );
 		checkpoints = ( map.checkpoints || [] ).map( ( cp ) => ( {
 			gx: cp.gx,
@@ -1021,6 +1498,10 @@
 		}
 		currentTrackId = localStorage.getItem( 'racing-editor-track-id' ) || 'default';
 		currentTrackName = localStorage.getItem( 'racing-editor-track-name' ) || 'Default';
+		trackLayout = localStorage.getItem( 'racing-editor-track-layout' ) === 'point-to-point'
+			? 'point-to-point'
+			: 'circuit';
+		updateLayoutSwitch();
 		rebuildCheckpointMarkers();
 
 	}
@@ -1032,7 +1513,8 @@
 		const mapParam = params.get( 'map' );
 
 		if ( trackParam ) {
-			const map = await loadTrackMap( trackParam );
+			const result = await loadTrackMapResult( trackParam );
+			const map = result.map || result.editableMap;
 			if ( map ) {
 				applyTrackMap( map );
 				return;
@@ -1042,6 +1524,11 @@
 		if ( mapParam ) {
 			try {
 				loadCellsFromEncoded( mapParam );
+				trackLayout = params.get( 'trackLayout' ) === 'point-to-point'
+					? 'point-to-point'
+					: 'circuit';
+				updateLayoutSwitch();
+				save();
 				return;
 			} catch ( e ) {
 				console.warn( 'Failed to load map param', e );
@@ -1108,6 +1595,12 @@
 				save();
 				return;
 			}
+			if ( res.status === 422 ) {
+				const body = await res.json().catch( () => null );
+				showToast( body?.diagnostics?.[ 0 ]?.message || 'Track validation failed' );
+				runValidation();
+				return;
+			}
 			showToast( 'DEV save unavailable — downloading JSON' );
 		} catch {
 			showToast( 'DEV save unavailable — downloading JSON' );
@@ -1149,6 +1642,8 @@
 	const btnErase = document.getElementById( 'btn-erase' );
 	const btnPan = document.getElementById( 'btn-pan' );
 	const btnCheckpoint = document.getElementById( 'btn-checkpoint' );
+	const btnStart = document.getElementById( 'btn-start' );
+	const btnFinish = document.getElementById( 'btn-finish' );
 
 	function selectTool( t ) {
 
@@ -1157,8 +1652,10 @@
 		btnErase.classList.toggle( 'active', t === 'erase' );
 		btnPan.classList.toggle( 'active', t === 'pan' );
 		btnCheckpoint.classList.toggle( 'active', t === 'checkpoint' );
+		btnStart.classList.toggle( 'active', t === 'start' );
+		btnFinish.classList.toggle( 'active', t === 'finish' );
 
-		if ( t === 'pan' || t === 'checkpoint' ) clearGhost();
+		if ( t === 'pan' || t === 'checkpoint' || t === 'start' || t === 'finish' ) clearGhost();
 
 		updateCursor();
 
@@ -1168,8 +1665,17 @@
 	btnErase.addEventListener( 'click', () => selectTool( 'erase' ) );
 	btnPan.addEventListener( 'click', () => selectTool( 'pan' ) );
 	btnCheckpoint.addEventListener( 'click', () => selectTool( 'checkpoint' ) );
+	btnStart.addEventListener( 'click', () => selectTool( 'start' ) );
+	btnFinish.addEventListener( 'click', () => selectTool( 'finish' ) );
 
 	document.getElementById( 'toolbar' ).addEventListener( 'pointerenter', clearGhost );
+	document.getElementById( 'layout-switch' ).addEventListener( 'click', ( event ) => {
+		const button = event.target.closest( '[data-layout]' );
+		if ( ! button || button.dataset.layout === trackLayout ) return;
+		trackLayout = button.dataset.layout === 'point-to-point' ? 'point-to-point' : 'circuit';
+		updateLayoutSwitch();
+		save();
+	} );
 
 	function getCellsArray() {
 
@@ -1187,31 +1693,37 @@
 
 	document.getElementById( 'btn-play' ).addEventListener( 'click', () => {
 
-		if ( grid.size === 0 ) {
-
-			showToast( 'Draw some road first!' );
+		if ( ! lastValidation?.valid ) {
+			showToast( 'Fix validation issues before playing' );
 			return;
 
 		}
 
 		const payload = buildTrackMapPayload();
 		storeDraftTrackMap( payload );
-		window.open( 'index.html?track=__draft__', '_blank' );
+		const playParams = new URLSearchParams( { track: '__draft__' } );
+		for ( const key of [ 'test', 'debug', 'mute', 'quality' ] ) {
+			if ( editorParams.has( key ) ) playParams.set( key, editorParams.get( key ) );
+		}
+		window.open( `index.html?${ playParams.toString() }`, '_blank' );
 
 	} );
 
 	document.getElementById( 'btn-save-map' ).addEventListener( 'click', () => {
+		if ( ! lastValidation?.valid ) return;
 		void saveMapToLibrary();
 	} );
 
 	document.getElementById( 'btn-download-map' ).addEventListener( 'click', () => {
+		if ( ! lastValidation?.valid ) return;
 		downloadMapJson();
 	} );
 
 	document.getElementById( 'map-library' ).addEventListener( 'change', async ( e ) => {
 		const id = e.target.value;
 		if ( ! id ) return;
-		const map = await loadTrackMap( id );
+		const result = await loadTrackMapResult( id );
+		const map = result.map || result.editableMap;
 		if ( ! map ) {
 			showToast( 'Failed to load map' );
 			return;
@@ -1250,6 +1762,7 @@
 
 		if ( isPanning ) el.style.cursor = 'grabbing';
 		else if ( spaceDown || tool === 'pan' ) el.style.cursor = 'grab';
+		else if ( tool === 'start' || tool === 'finish' ) el.style.cursor = 'crosshair';
 		else el.style.cursor = '';
 
 	}
@@ -1336,6 +1849,14 @@
 
 		if ( e.button === 0 ) {
 
+			if ( tool === 'start' || tool === 'finish' ) {
+
+				const cell = screenToGrid( e.clientX, e.clientY );
+				if ( cell ) setRouteEndpoint( tool, cell.gx, cell.gz );
+				return;
+
+			}
+
 			if ( tool === 'checkpoint' ) {
 
 				const cell = screenToGrid( e.clientX, e.clientY );
@@ -1414,7 +1935,7 @@
 		}
 
 		// Hover ghost (mouse only)
-		if ( e.pointerType === 'mouse' ) {
+		if ( e.pointerType === 'mouse' && tool === 'road' ) {
 
 			const cell = screenToGrid( e.clientX, e.clientY );
 			if ( cell ) updateGhost( cell.gx, cell.gz );
@@ -1507,6 +2028,14 @@
 
 			selectTool( 'checkpoint' );
 
+		} else if ( e.key === '5' && trackLayout === 'point-to-point' ) {
+
+			selectTool( 'start' );
+
+		} else if ( e.key === '6' && trackLayout === 'point-to-point' ) {
+
+			selectTool( 'finish' );
+
 		}
 
 	} );
@@ -1534,6 +2063,8 @@
 		placeFinish();
 
 	}
+	updateLayoutSwitch();
+	runValidation();
 
 	function animate() {
 
@@ -1548,6 +2079,15 @@
 	window.__editorEncodeMap = () => encodeCells( getCellsArray() );
 	window.__editorGetCheckpoints = () => checkpoints.slice();
 	window.__editorGetTrackId = () => currentTrackId;
+	window.__editorGetLayout = () => trackLayout;
+	window.__editorGetValidation = () => lastValidation;
+	window.__editorGetEndpointMarkers = () => validationGroup.children
+		.map( ( child ) => child.userData.endpointKind )
+		.filter( Boolean );
+	window.__editorSetEndpoint = ( kind, gx, gz ) => setRouteEndpoint( kind, gx, gz );
+	window.__editorGetFinishVisualType = () => (
+		[ ...grid.values() ].find( ( cell ) => cell.isFinish )?.mesh?.userData?.editorVisualType ?? null
+	);
 
 	</script>
 </body>

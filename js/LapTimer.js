@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { CELL_RAW, GRID_SCALE, TRACK_CELLS, TYPE_NAMES, ORIENT_DEG, computeSpawnPosition } from './Track.js';
+import { TRACK_CELLS, TYPE_NAMES, computeSpawnPosition } from './Track.js';
 import {
 	getTrackTargets,
 	isMedalUpgrade,
@@ -13,8 +13,9 @@ import {
 	clearCheckpointToast,
 	showCheckpointToast,
 	showLapSplitToast,
+	checkpointDelta,
 } from './ui/CheckpointToast.js';
-import { resolveCheckpointOrients } from './maps/resolveCheckpointOrients.js';
+import { buildTrackGateGeometries, TRACK_GATE_CELL_SIZE } from './maps/TrackGateGeometry.js';
 
 const FINISH = TYPE_NAMES[ 3 ];
 const STORAGE_PREFIX = 'racing.bestLap.';
@@ -111,26 +112,6 @@ function formatTime( t ) {
 }
 
 /**
- * @param {number} gx
- * @param {number} gz
- * @param {number} orient
- * @returns {GateLine}
- */
-function buildGate( gx, gz, orient ) {
-	const x = ( gx + 0.5 ) * CELL_RAW * GRID_SCALE;
-	const z = ( gz + 0.5 ) * CELL_RAW * GRID_SCALE;
-	const angle = THREE.MathUtils.degToRad( ORIENT_DEG[ orient ] || 0 );
-	const forward = new THREE.Vector3( Math.sin( angle ), 0, Math.cos( angle ) );
-	const right = new THREE.Vector3( forward.z, 0, - forward.x );
-	return {
-		center: new THREE.Vector3( x, 0, z ),
-		forward,
-		right,
-		prevProj: null,
-	};
-}
-
-/**
  * @param {GateLine} gate
  * @param {THREE.Vector3} position
  * @param {number} cellSize
@@ -161,6 +142,7 @@ export class LapTimer {
 	 *   getGhostSplits?: () => number[] | null,
 	 *   shouldShowSplitToasts?: () => boolean,
 	 *   isSplitToastsDocked?: () => boolean,
+	 *   layout?: 'circuit' | 'point-to-point',
 	 * }} [options]
 	 */
 	constructor( cells, trackId, options = {} ) {
@@ -168,6 +150,9 @@ export class LapTimer {
 		this.storageKey = prefix + ( trackId || 'default' );
 		this.splitsKey = ( options.splitsStoragePrefix ?? 'racing.splits.' ) + ( trackId || 'default' );
 		this.trackId = trackId || 'default';
+		this.layout = options.layout === 'point-to-point' ? 'point-to-point' : 'circuit';
+		this.closed = this.layout === 'circuit';
+		this.completed = false;
 		this.targets = getTrackTargets( this.trackId );
 		this.getGhostSplits = options.getGhostSplits ?? ( () => null );
 		this.shouldShowSplitToasts = options.shouldShowSplitToasts ?? ( () => true );
@@ -178,13 +163,20 @@ export class LapTimer {
 		this.currentLapTime = 0;
 		this.running = false;
 		this.suppressNextLapToast = false;
+		/** @type {'solo' | 'race'} */
+		this._hudMode = 'solo';
+		/** Best cumulative splits within the active race (CP + finish); empty until lap 1 completes. */
+		/** @type {number[]} */
+		this.raceReferenceCumulative = [];
+		/** @type {number | null} */
+		this.raceBestLap = null;
 
 		this.lineCenter = new THREE.Vector3();
 		this.lineForward = new THREE.Vector3( 0, 0, 1 );
 		this.lineRight = new THREE.Vector3( 1, 0, 0 );
 		this.prevForwardProj = null;
 
-		this.cellSize = CELL_RAW * GRID_SCALE;
+		this.cellSize = TRACK_GATE_CELL_SIZE;
 		this.requiredCells = new Set();
 		this.visitedCells = new Set();
 
@@ -220,8 +212,14 @@ export class LapTimer {
 			this.lineRight.set( this.lineForward.z, 0, - this.lineForward.x );
 
 			if ( this.useCheckpoints ) {
-				const resolved = resolveCheckpointOrients( list, cps );
-				this.checkpointGates = resolved.map( ( cp ) => buildGate( cp.gx, cp.gz, cp.orient ) );
+				this.checkpointGates = buildTrackGateGeometries( list, cps, { closed: this.closed } ).map(
+					( gate ) => ( {
+						center: new THREE.Vector3( gate.center.x, gate.center.y, gate.center.z ),
+						forward: new THREE.Vector3( gate.forward.x, gate.forward.y, gate.forward.z ),
+						right: new THREE.Vector3( gate.right.x, gate.right.y, gate.right.z ),
+						prevProj: null,
+					} ),
+				);
 			} else {
 				for ( const c of list ) {
 					if ( c[ 2 ] !== FINISH ) this.requiredCells.add( c[ 0 ] + ',' + c[ 1 ] );
@@ -240,7 +238,7 @@ export class LapTimer {
 		el.id = 'lap-timer';
 		el.className = 'ui-panel';
 		el.innerHTML =
-			'<div class="row"><span class="label">LAP</span><span class="lap">1</span></div>' +
+			`<div class="row"><span class="label">${ this.closed ? 'LAP' : 'SPRINT' }</span><span class="lap">${ this.closed ? '1' : '0%' }</span></div>` +
 			`<div class="current">${ placeholder }</div>` +
 			`<div class="row stat"><span class="label">LAST</span><span class="last">${ placeholder }</span></div>` +
 			`<div class="row stat"><span class="label">BEST</span><span class="best">${ formatTime( this.bestLap ) }</span></div>` +
@@ -322,8 +320,10 @@ export class LapTimer {
 		this.sectorStartTime = cumulative;
 		this.nextCheckpointIndex = index + 1;
 
-		const bestCum = this.bestCumulative[ index ];
-		const deltaBest = Number.isFinite( bestCum ) ? cumulative - bestCum : null;
+		const reference = this._hudMode === 'race'
+			? this.raceReferenceCumulative
+			: this.bestCumulative;
+		const deltaBest = checkpointDelta( cumulative, reference, index );
 		// First CP: sector time from start; later CPs: cumulative lap time to this gate.
 		const displayTime = index === 0 ? sector : cumulative;
 
@@ -340,6 +340,7 @@ export class LapTimer {
 
 	update( dt, position, hasInput ) {
 		if ( ! this.enabled ) return null;
+		if ( this.completed ) return null;
 		if ( ! this.running && ! hasInput ) return null;
 		this.running = true;
 
@@ -363,7 +364,12 @@ export class LapTimer {
 		const forwardProj = _tmp.dot( this.lineForward );
 		const lateralProj = Math.abs( _tmp.dot( this.lineRight ) );
 
-		/** @type {{ isBest: boolean, lapTime: number, splits: number[] } | null} */
+		/** @type {{
+		 *   isBest: boolean,
+		 *   lapTime: number,
+		 *   splits: number[],
+		 *   medalEarned: import('./TrackMedals.js').MedalId | null,
+		 * } | null} */
 		let completed = null;
 
 		if ( this.prevForwardProj !== null ) {
@@ -393,8 +399,10 @@ export class LapTimer {
 		this.currentLapTime = 0;
 		this.lastLap = null;
 		this.running = false;
+		this.completed = false;
 		this.suppressNextLapToast = false;
 		this._resetLapProgress();
+		this._resetRaceReference();
 		this._updateDisplay();
 	}
 
@@ -447,11 +455,35 @@ export class LapTimer {
 
 	_updateDisplay() {
 		if ( ! this.enabled ) return;
-		this.lapEl.textContent = String( this.lap );
+		this.lapEl.textContent = this.closed ? String( this.lap ) : '0%';
 		this.currentEl.textContent = formatTime( this.currentLapTime );
 		this.lastEl.textContent = formatTime( this.lastLap );
 		this.bestEl.textContent = formatTime( this.bestLap );
 		this._updateMedals();
+	}
+
+	/**
+	 * @param {'solo' | 'race'} mode
+	 */
+	setHudMode( mode ) {
+		const next = mode === 'race' ? 'race' : 'solo';
+		const changed = next !== this._hudMode;
+		this._hudMode = next;
+		if ( changed && next === 'race' ) this._resetRaceReference();
+		const el = document.getElementById( 'lap-timer' );
+		if ( ! el ) return;
+		el.classList.toggle( 'is-race-mode', this._hudMode === 'race' );
+	}
+
+	setProgress( progress ) {
+		if ( this.closed || ! this.lapEl ) return;
+		const value = Math.max( 0, Math.min( 1, Number( progress ) || 0 ) );
+		this.lapEl.textContent = `${ Math.round( value * 100 ) }%`;
+	}
+
+	_resetRaceReference() {
+		this.raceReferenceCumulative = [];
+		this.raceBestLap = null;
 	}
 
 	completeLap() {
@@ -466,9 +498,13 @@ export class LapTimer {
 
 		const prevMedal = medalForTime( this.bestLap, this.targets );
 		const isBest = this.bestLap === null || lapTime < this.bestLap;
+		const raceHud = this._hudMode === 'race';
+		const isRaceBest = raceHud && ( this.raceBestLap === null || lapTime < this.raceBestLap );
+		/** @type {import('./TrackMedals.js').MedalId | null} */
+		let medalEarned = null;
 
 		this.lastLap = lapTime;
-		if ( isBest ) {
+		if ( ! raceHud && isBest ) {
 			this.bestLap = lapTime;
 			saveBest( this.storageKey, this.bestLap );
 			this.bestCumulative = splits.slice();
@@ -478,21 +514,35 @@ export class LapTimer {
 				cumulative: this.bestCumulative,
 			} );
 		}
+		if ( isRaceBest ) {
+			this.raceBestLap = lapTime;
+			this.raceReferenceCumulative = splits.slice();
+		}
 
-		this.lap += 1;
-		this.currentLapTime = 0;
-		this._resetLapProgress();
+		if ( this.closed ) {
+			this.lap += 1;
+			this.currentLapTime = 0;
+			this._resetLapProgress();
+		} else {
+			this.completed = true;
+			this.running = false;
+		}
 
-		this.lapEl.textContent = String( this.lap );
+		this.lapEl.textContent = this.closed ? String( this.lap ) : '100%';
 		this.lastEl.textContent = formatTime( this.lastLap );
 		this.bestEl.textContent = formatTime( this.bestLap );
 
-		const nextMedal = medalForTime( this.bestLap, this.targets );
-		const upgraded = isBest && isMedalUpgrade( nextMedal, prevMedal );
-		this._updateMedals( upgraded ? nextMedal : null );
-		if ( upgraded ) {
-			const unlocked = newlyUnlockedMedals( nextMedal, prevMedal );
-			if ( unlocked.length ) showMedalToasts( unlocked );
+		if ( ! raceHud ) {
+			const nextMedal = medalForTime( this.bestLap, this.targets );
+			const upgraded = isBest && isMedalUpgrade( nextMedal, prevMedal );
+			this._updateMedals( upgraded ? nextMedal : null );
+			if ( upgraded ) {
+				const unlocked = newlyUnlockedMedals( nextMedal, prevMedal );
+				if ( unlocked.length ) {
+					medalEarned = unlocked[ unlocked.length - 1 ] ?? null;
+					showMedalToasts( unlocked );
+				}
+			}
 		}
 
 		if ( this.shouldShowSplitToasts() && ! suppressLapToast ) {
@@ -502,13 +552,15 @@ export class LapTimer {
 			} );
 		}
 
-		const color = isBest ? '#69b200' : '#e85d5d';
+		const color = raceHud
+			? ( isRaceBest ? '#69b200' : '#e85d5d' )
+			: ( isBest ? '#69b200' : '#e85d5d' );
 		this.currentEl.animate(
 			[ { color }, { color }, { color: '#ffffff' } ],
 			{ duration: 1200, easing: 'ease-out' }
 		);
 
-		return { isBest, lapTime, splits };
+		return { isBest: raceHud ? false : isBest, lapTime, splits, medalEarned };
 	}
 
 }

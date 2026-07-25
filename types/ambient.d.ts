@@ -26,4 +26,14 @@ interface Window {
 	__editorEncodeMap?: () => string;
 	__editorGetCheckpoints?: () => { gx: number; gz: number; orient: number }[];
 	__editorGetTrackId?: () => string;
+	__editorGetLayout?: () => 'circuit' | 'point-to-point';
+	__editorGetValidation?: () => {
+		valid: boolean;
+		errors: { code: string; message: string }[];
+		start?: { gx: number; gz: number; orient: number } | null;
+		finish?: { gx: number; gz: number; orient: number } | null;
+	} | null;
+	__editorGetEndpointMarkers?: () => string[];
+	__editorSetEndpoint?: (kind: 'start' | 'finish', gx: number, gz: number) => boolean;
+	__editorGetFinishVisualType?: () => string | null;
 }

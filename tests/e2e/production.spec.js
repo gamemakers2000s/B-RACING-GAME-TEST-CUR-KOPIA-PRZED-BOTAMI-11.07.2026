@@ -23,7 +23,7 @@ test.describe( 'production build', () => {
 		} );
 		await page.waitForFunction( () => window.__GAME_DEBUG__ != null, { timeout: 30_000 } );
 		const version = await page.evaluate( () => window.__GAME_DEBUG__.version );
-		expect( version ).toBe( 1 );
+		expect( version ).toBe( 7 );
 	} );
 
 	test( 'uses relative asset paths without external requests', async ( { page } ) => {

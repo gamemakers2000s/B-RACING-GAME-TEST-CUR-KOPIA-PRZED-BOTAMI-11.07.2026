@@ -14,6 +14,7 @@ describe( 'TrackMap parseTrackMap', () => {
 		expect( map ).toMatchObject( {
 			id: 'default',
 			name: 'Default',
+			layout: 'circuit',
 			checkpoints: [ { gx: 0, gz: 1, orient: 0 } ],
 		} );
 		expect( map?.cells ).toHaveLength( 2 );
@@ -31,6 +32,7 @@ describe( 'TrackMap parseTrackMap', () => {
 		const raw = {
 			id: 'loop-a',
 			name: 'Loop A',
+			layout: 'point-to-point',
 			cells: [ [ 0, 0, 'track-finish', 0 ] ],
 			checkpoints: [ { gx: 1, gz: 0, orient: 16 } ],
 		};
@@ -38,6 +40,7 @@ describe( 'TrackMap parseTrackMap', () => {
 		expect( parsed ).toEqual( {
 			id: 'loop-a',
 			name: 'Loop A',
+			layout: 'point-to-point',
 			cells: [ [ 0, 0, 'track-finish', 0 ] ],
 			checkpoints: [ { gx: 1, gz: 0, orient: 16 } ],
 		} );

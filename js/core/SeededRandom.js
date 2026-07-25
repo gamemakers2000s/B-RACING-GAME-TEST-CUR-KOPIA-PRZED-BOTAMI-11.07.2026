@@ -17,6 +17,19 @@ export class SeededRandom {
 		return this._seed;
 	}
 
+	getState() {
+		return this._state >>> 0;
+	}
+
+	/**
+	 * Restore an explicitly recorded PRNG state without changing the seed.
+	 * @param {number} state
+	 */
+	setState( state ) {
+		if ( ! Number.isFinite( state ) ) throw new TypeError( 'PRNG state must be finite.' );
+		this._state = state >>> 0;
+	}
+
 	next() {
 		let t = this._state += 0x6D2B79F5;
 		t = Math.imul( t ^ ( t >>> 15 ), t | 1 );

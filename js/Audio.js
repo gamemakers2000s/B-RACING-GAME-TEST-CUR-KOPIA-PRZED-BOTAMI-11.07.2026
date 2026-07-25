@@ -29,14 +29,42 @@ const REF_DISTANCE = 7;
 // distance keeps it fairly present, but not right at the ear.
 const ENGINE_REF_DISTANCE = 11;
 
+// Bots fall off sooner so distant pack noise does not fill the mix.
+const BOT_REF_DISTANCE = 3;
+const BOT_ENGINE_REF_DISTANCE = 4.5;
+// Soft fade then hard mute so far-away bots do not keep humming.
+const BOT_AUDIO_FADE_START = 16;
+const BOT_AUDIO_MAX_DISTANCE = 36;
+
 // Fixed high-end rolloff on the engine — a touch of air-absorption "distance"
 // without the full perspective lowpass the environment sources get.
 const ENGINE_CUTOFF = 5500;
+
+/** Default bot audio preference (0–1). Kept for docs/call sites. */
+export const DEFAULT_BOT_AUDIO_VOLUME = 0.6;
+
+/**
+ * @param {number} distance
+ * @returns {number} 0..1 gain for bot voices
+ */
+function botDistanceGain( distance ) {
+
+	if ( distance >= BOT_AUDIO_MAX_DISTANCE ) return 0;
+	if ( distance <= BOT_AUDIO_FADE_START ) return 1;
+	return 1 - ( distance - BOT_AUDIO_FADE_START ) / ( BOT_AUDIO_MAX_DISTANCE - BOT_AUDIO_FADE_START );
+
+}
 
 // PannerNode only attenuates and pans, so a distance lowpass (exaggerated air
 // absorption) is added separately: open when close, darkening with distance.
 const _listenerPos = new THREE.Vector3();
 const _targetPos = new THREE.Vector3();
+const _syncPos = new THREE.Vector3();
+const _syncQuat = new THREE.Quaternion();
+const _syncScale = new THREE.Vector3();
+const _syncOrient = new THREE.Vector3();
+const _syncForward = new THREE.Vector3();
+const _syncUp = new THREE.Vector3();
 
 function distanceCutoff( distance ) {
 
@@ -44,6 +72,69 @@ function distanceCutoff( distance ) {
 		24000 * Math.pow( 6 / Math.max( distance, 6 ), 1.9 ),
 		1200, 24000
 	);
+
+}
+
+/**
+ * Snap AudioParam triples immediately. Three.js uses linearRampToValueAtTime in
+ * PositionalAudio/AudioListener.updateMatrixWorld, which Chrome often fails to
+ * keep up with — sources freeze near spawn while the camera keeps moving.
+ * Assigning `.value` cancels pending automation and updates the live value;
+ * setValueAtTime alone is not reliable to read back (or hear) in Chromium.
+ * @param {AudioParam} px
+ * @param {AudioParam} py
+ * @param {AudioParam} pz
+ * @param {number} x
+ * @param {number} y
+ * @param {number} z
+ * @param {number} t
+ */
+function setAudioParamVec3( px, py, pz, x, y, z, t ) {
+
+	px.cancelScheduledValues( t );
+	py.cancelScheduledValues( t );
+	pz.cancelScheduledValues( t );
+	px.value = x;
+	py.value = y;
+	pz.value = z;
+	px.setValueAtTime( x, t );
+	py.setValueAtTime( y, t );
+	pz.setValueAtTime( z, t );
+
+}
+
+/**
+ * Force-sync a PositionalAudio panner from its world matrix (skips Three's ramp path).
+ * @param {THREE.PositionalAudio | null | undefined} audio
+ * @param {number} t
+ */
+function syncPositionalAudio( audio, t ) {
+
+	if ( ! audio?.panner ) return;
+
+	// updateWorldMatrix updates parents/matrixWorld without PositionalAudio's ramp sync.
+	audio.updateWorldMatrix( true, false );
+	audio.matrixWorld.decompose( _syncPos, _syncQuat, _syncScale );
+	_syncOrient.set( 0, 0, 1 ).applyQuaternion( _syncQuat );
+
+	const panner = audio.panner;
+	if ( panner.positionX ) {
+
+		setAudioParamVec3(
+			panner.positionX, panner.positionY, panner.positionZ,
+			_syncPos.x, _syncPos.y, _syncPos.z, t,
+		);
+		setAudioParamVec3(
+			panner.orientationX, panner.orientationY, panner.orientationZ,
+			_syncOrient.x, _syncOrient.y, _syncOrient.z, t,
+		);
+
+	} else {
+
+		panner.setPosition( _syncPos.x, _syncPos.y, _syncPos.z );
+		panner.setOrientation( _syncOrient.x, _syncOrient.y, _syncOrient.z );
+
+	}
 
 }
 
@@ -86,221 +177,119 @@ function createOutdoorIR( context ) {
 
 }
 
-export class GameAudio {
+/**
+ * Per-vehicle positional engine + skid voice sharing GameAudio's bus.
+ */
+class VehicleAudioVoice {
 
-	constructor() {
+	/**
+	 * @param {GameAudio} bus
+	 * @param {number|string} id
+	 * @param {THREE.Object3D} target
+	 * @param {number} volumeScale
+	 * @param {boolean} [isBot]
+	 */
+	constructor( bus, id, target, volumeScale, isBot = false ) {
 
-		this.listener = null;
-		this.target = null;
-		this.reverbSend = null;
-		this.impactReverbSend = null;
-		this.engineReverbSend = null;
-		this.engineGain = null;
-		this.engineRpmParam = null;
-		this.engineLoadParam = null;
-		this.skidSound = null;
-		this.skidTone = null;
-		this.impactBuffers = [];
-		this.impactPlayers = [];
-		this.impactIndex = 0;
-		this.distanceFilters = [];
-		this.unlocked = false;
+		this.bus = bus;
+		this.id = id;
+		this.target = target;
+		this.volumeScale = volumeScale;
+		this.isBot = Boolean( isBot );
+		this.sampleRefDistance = this.isBot ? BOT_REF_DISTANCE : REF_DISTANCE;
+		this.engineRefDistance = this.isBot ? BOT_ENGINE_REF_DISTANCE : ENGINE_REF_DISTANCE;
 
 		this.rpm = 0;
 		this.gear = 0;
 		this.shiftCooldown = 0;
 
-	}
+		this.engineGain = null;
+		this.engineRpmParam = null;
+		this.engineLoadParam = null;
+		/** @type {AudioWorkletNode | null} */
+		this.engineNode = null;
+		/** @type {THREE.PositionalAudio | null} */
+		this.enginePositional = null;
 
-	// `target` is the object the sounds live on (the vehicle container):
-	// every source is a PositionalAudio child of it, panned and attenuated
-	// relative to the camera-mounted listener.
-	init( camera, target ) {
+		this.skidSound = null;
+		this.skidTone = null;
+		/** @type {BiquadFilterNode[]} */
+		this.distanceFilters = [];
 
-		this.listener = new THREE.AudioListener();
-		camera.add( this.listener );
-
-		this.target = target;
-
-		// Shared outdoor reverb: sources send into one convolver. Impacts get
-		// a hotter send — a crash reads as "in the world" mainly through its
-		// environmental tail, which a brief transient otherwise barely excites.
-		const ctx = this.listener.context;
-		const convolver = ctx.createConvolver();
-		convolver.buffer = createOutdoorIR( ctx );
-		convolver.connect( this.listener.getInput() );
-
-		this.reverbSend = ctx.createGain();
-		this.reverbSend.gain.value = 0.15;
-		this.reverbSend.connect( convolver );
-
-		this.impactReverbSend = ctx.createGain();
-		this.impactReverbSend.gain.value = 0.35;
-		this.impactReverbSend.connect( convolver );
-
-		this.engineReverbSend = ctx.createGain();
-		this.engineReverbSend.gain.value = 0.11;
-		this.engineReverbSend.connect( convolver );
-
-		this._engineInitPending = true;
-
-		// Skid loop: sample player with a tone filter that opens as the
-		// drift intensifies
-		const skid = this.createSampleSource( this.reverbSend );
+		const skid = bus.createSampleSource(
+			bus.reverbSend,
+			target,
+			this.distanceFilters,
+			this.sampleRefDistance,
+		);
 		this.skidSound = skid.sound;
 		this.skidTone = skid.tone;
 
-		// Collision one-shots: two hardness sets of three seeded variations
-		// each (soft knocks dully, hard crunches). Three shared players swap
-		// in a random buffer per hit and add rate/tone variation on top.
-		for ( let i = 0; i < 3; i ++ ) this.impactBuffers.push( createImpactBuffer( ctx, i + 1, 0.4 ) );
-		for ( let i = 0; i < 3; i ++ ) this.impactBuffers.push( createImpactBuffer( ctx, i + 4, 1.0 ) );
-		for ( let i = 0; i < 3; i ++ ) this.impactPlayers.push( this.createSampleSource( this.impactReverbSend ) );
+		if ( bus._skidBuffer ) {
 
-		const loader = new THREE.AudioLoader();
+			this._applySkidBuffer( bus._skidBuffer );
 
-		loader.load( 'audio/skid.ogg', ( buffer ) => {
+		}
 
-			this.skidSound.setBuffer( buffer );
-			this.skidSound.setLoop( true );
-			this.skidSound.setVolume( 0 );
+	}
 
-			if ( this.unlocked ) this.startSounds();
+	/**
+	 * @param {AudioBuffer} buffer
+	 */
+	_applySkidBuffer( buffer ) {
 
-		} );
-
-		const unlock = () => {
-
-			if ( this.unlocked ) return;
-			this.unlocked = true;
-
-			if ( ctx.state === 'suspended' ) ctx.resume();
-
-			if ( this._engineInitPending ) {
-
-				this._engineInitPending = false;
-				this.initEngine().catch( ( e ) => {
-
-					console.warn( 'Engine synth unavailable:', e );
-
-				} );
-
-			}
-
-			this.startSounds();
-
-			window.removeEventListener( 'keydown', unlock );
-			window.removeEventListener( 'click', unlock );
-			window.removeEventListener( 'touchstart', unlock );
-
-		};
-
-		window.addEventListener( 'keydown', unlock );
-		window.addEventListener( 'click', unlock );
-		window.addEventListener( 'touchstart', unlock );
-
-		// Pause all audio when the tab is hidden; resume once it's visible
-		// again (only if the user has already interacted to unlock playback).
-		document.addEventListener( 'visibilitychange', () => {
-
-			if ( document.hidden ) {
-
-				if ( ctx.state === 'running' ) ctx.suspend();
-
-			} else if ( this.unlocked && ctx.state === 'suspended' ) {
-
-				ctx.resume();
-
-			}
-
-		} );
+		this.skidSound.setBuffer( buffer );
+		this.skidSound.setLoop( true );
+		this.skidSound.setVolume( 0 );
+		if ( this.bus.unlocked && ! this.skidSound.isPlaying ) this.skidSound.play();
 
 	}
 
 	async initEngine() {
 
-		const ctx = this.listener.context;
+		const bus = this.bus;
+		const ctx = bus.listener.context;
 
-		const workletPath = new URL( 'js/EngineWorklet.js', new URL( import.meta.env.BASE_URL, window.location.href ) ).href;
-		await ctx.audioWorklet.addModule( workletPath );
+		await bus.ensureEngineWorklet();
 
 		const node = new AudioWorkletNode( ctx, 'engine-sound', {
 			numberOfInputs: 0,
 			outputChannelCount: [ 1 ],
 		} );
 
+		this.engineNode = node;
 		this.engineGain = ctx.createGain();
 		this.engineGain.gain.value = 0;
 		node.connect( this.engineGain );
 
-		// Fairly present: a moderate reference distance, a fixed high-end
-		// rolloff instead of the environment's distance-driven lowpass, and a
-		// light reverb send. It pans with the car but sits a little back.
-		const tone = this.neutralLowpass();
+		const tone = bus.neutralLowpass();
 		tone.frequency.value = ENGINE_CUTOFF;
 
-		const audio = new THREE.PositionalAudio( this.listener );
-		audio.setRefDistance( ENGINE_REF_DISTANCE );
+		const audio = new THREE.PositionalAudio( bus.listener );
+		audio.setRefDistance( this.engineRefDistance );
 		audio.panner.panningModel = 'equalpower';
 		audio.setFilter( tone );
 		audio.setNodeSource( this.engineGain );
 		this.target.add( audio );
+		this.enginePositional = audio;
 
-		this.engineGain.connect( this.engineReverbSend );
+		// Post-panner wet send so reverb follows spatialization (same as skid).
+		audio.gain.connect( bus.engineReverbSend );
 
 		this.engineRpmParam = node.parameters.get( 'rpm' );
 		this.engineLoadParam = node.parameters.get( 'load' );
 
 	}
 
-	// A transparent-until-driven lowpass. filters[0] on each source is the
-	// perspective/distance filter; sample sources add a second for tone.
-	neutralLowpass() {
-
-		const filter = this.listener.context.createBiquadFilter();
-		filter.type = 'lowpass';
-		filter.Q.value = 0.0001;
-		filter.frequency.value = 24000;
-
-		return filter;
-
-	}
-
-	// Positional source on the vehicle. filters[0] is registered as the
-	// distance filter; it must be set before the source connects.
-	makePositional( filters ) {
-
-		const audio = new THREE.PositionalAudio( this.listener );
-		audio.setRefDistance( REF_DISTANCE );
-		audio.panner.panningModel = 'equalpower';
-		audio.setFilters( filters );
-		this.distanceFilters.push( filters[ 0 ] );
-		this.target.add( audio );
-
-		return audio;
-
-	}
-
-	// Sample player: distance filter + a tone filter for per-sound variation,
-	// reverb tapped post-gain so the send tracks the sound's own volume.
-	createSampleSource( reverbSend ) {
-
-		const tone = this.neutralLowpass();
-		const audio = this.makePositional( [ this.neutralLowpass(), tone ] );
-		audio.gain.connect( reverbSend );
-
-		return { sound: audio, tone };
-
-	}
-
-	startSounds() {
-
-		if ( this.skidSound.buffer && ! this.skidSound.isPlaying ) this.skidSound.play();
-
-	}
-
+	/**
+	 * @param {number} dt
+	 * @param {number} speed
+	 * @param {number} throttle
+	 * @param {number} driftIntensity
+	 */
 	update( dt, speed, throttle, driftIntensity ) {
 
+		const bus = this.bus;
 		const absSpeed = THREE.MathUtils.clamp( Math.abs( speed ), 0, 1 );
 		// Only forward throttle counts as engine load. Brake/reverse (throttle < 0)
 		// should let RPM fall so downshifts can fire as the car decelerates.
@@ -340,19 +329,20 @@ export class GameAudio {
 
 		}
 
-		const now = this.listener.context.currentTime;
+		const now = bus.listener.context.currentTime;
 
-		// Perspective filtering: all sources sit on the car, so one distance
-		// drives every filter
-		this.listener.getWorldPosition( _listenerPos );
+		bus.listener.getWorldPosition( _listenerPos );
 		this.target.getWorldPosition( _targetPos );
-		const cutoff = distanceCutoff( _listenerPos.distanceTo( _targetPos ) );
+		const distance = _listenerPos.distanceTo( _targetPos );
+		const cutoff = distanceCutoff( distance );
 
 		for ( const filter of this.distanceFilters ) {
 
 			filter.frequency.setTargetAtTime( cutoff, now, 0.1 );
 
 		}
+
+		const scale = this.volumeScale * ( this.isBot ? botDistanceGain( distance ) : 1 );
 
 		if ( this.engineRpmParam ) {
 
@@ -363,7 +353,11 @@ export class GameAudio {
 			this.engineLoadParam.value = shifting ? 0 : load;
 
 			const targetVol = remap( absSpeed + load * 0.5, 0, 1.5, 0.06, 0.3 );
-			this.engineGain.gain.setTargetAtTime( targetVol, now, 0.08 );
+			this.engineGain.gain.setTargetAtTime(
+				targetVol * bus._engineVolume * scale,
+				now,
+				0.08,
+			);
 
 		}
 
@@ -381,7 +375,11 @@ export class GameAudio {
 
 			}
 
-			this.skidSound.gain.gain.setTargetAtTime( skidVol, now, 0.05 );
+			this.skidSound.gain.gain.setTargetAtTime(
+				skidVol * bus._sfxVolume * scale,
+				now,
+				0.05,
+			);
 
 			const skidPitch = THREE.MathUtils.clamp( Math.abs( speed ), 1, 3 );
 			const curPitch = this.skidSound.getPlaybackRate();
@@ -398,9 +396,523 @@ export class GameAudio {
 
 	}
 
-	playImpact( impactVelocity ) {
+	dispose() {
+
+		if ( this.skidSound ) {
+
+			if ( this.skidSound.isPlaying ) this.skidSound.stop();
+			this.skidSound.removeFromParent();
+			this.skidSound = null;
+
+		}
+
+		if ( this.enginePositional ) {
+
+			try {
+
+				this.enginePositional.gain.disconnect( this.bus.engineReverbSend );
+
+			} catch {
+
+				// Already disconnected.
+
+			}
+			this.enginePositional.removeFromParent();
+			this.enginePositional = null;
+
+		}
+
+		if ( this.engineNode ) {
+
+			this.engineNode.disconnect();
+			this.engineNode = null;
+
+		}
+
+		if ( this.engineGain ) {
+
+			this.engineGain.disconnect();
+			this.engineGain = null;
+
+		}
+
+		this.engineRpmParam = null;
+		this.engineLoadParam = null;
+		this.distanceFilters.length = 0;
+
+	}
+
+}
+
+export class GameAudio {
+
+	constructor() {
+
+		this.listener = null;
+		this.reverbSend = null;
+		this.impactReverbSend = null;
+		this.engineReverbSend = null;
+		this.impactBuffers = [];
+		this.impactPlayers = [];
+		this.impactIndex = 0;
+		/** @type {BiquadFilterNode[]} */
+		this._impactDistanceFilters = [];
+		/** @type {THREE.Object3D | null} */
+		this._impactHost = null;
+		this.unlocked = false;
+
+		/** @type {Map<number|string, VehicleAudioVoice>} */
+		this.voices = new Map();
+		/** @type {AudioBuffer | null} */
+		this._skidBuffer = null;
+		this._engineInitPending = false;
+		/** @type {Promise<void> | null} */
+		this._engineWorkletPromise = null;
+
+		this._muted = false;
+		this._masterVolume = 1;
+		this._sfxVolume = 1;
+		this._engineVolume = 1;
+
+	}
+
+	/**
+	 * @param {{
+	 *   muted?: boolean,
+	 *   masterVolume?: number,
+	 *   sfxVolume?: number,
+	 *   engineVolume?: number,
+	 * }} mix
+	 */
+	applyMix( mix = {} ) {
+
+		if ( typeof mix.muted === 'boolean' ) this._muted = mix.muted;
+		if ( mix.masterVolume !== undefined ) {
+			const n = Number( mix.masterVolume );
+			if ( Number.isFinite( n ) ) this._masterVolume = Math.min( 1, Math.max( 0, n ) );
+		}
+		if ( mix.sfxVolume !== undefined ) {
+			const n = Number( mix.sfxVolume );
+			if ( Number.isFinite( n ) ) this._sfxVolume = Math.min( 1, Math.max( 0, n ) );
+		}
+		if ( mix.engineVolume !== undefined ) {
+			const n = Number( mix.engineVolume );
+			if ( Number.isFinite( n ) ) this._engineVolume = Math.min( 1, Math.max( 0, n ) );
+		}
+
+		this._applyMasterGain();
+
+	}
+
+	_applyMasterGain() {
+
+		if ( ! this.listener ) return;
+		this.listener.setMasterVolume( this._muted ? 0 : this._masterVolume );
+
+	}
+
+	// Shared listener + outdoor bus. Voices attach via addVoice(id, target).
+	/**
+	 * @param {THREE.Camera} camera
+	 * @param {THREE.Object3D} [playerTarget] optional; when given, adds voice id 0 at full scale
+	 */
+	init( camera, playerTarget ) {
+
+		this.listener = new THREE.AudioListener();
+		camera.add( this.listener );
+		this._applyMasterGain();
+
+		// Shared outdoor reverb: sources send into one convolver. Impacts get
+		// a hotter send — a crash reads as "in the world" mainly through its
+		// environmental tail, which a brief transient otherwise barely excites.
+		const ctx = this.listener.context;
+		const convolver = ctx.createConvolver();
+		convolver.buffer = createOutdoorIR( ctx );
+		convolver.connect( this.listener.getInput() );
+
+		this.reverbSend = ctx.createGain();
+		this.reverbSend.gain.value = 0.15;
+		this.reverbSend.connect( convolver );
+
+		this.impactReverbSend = ctx.createGain();
+		this.impactReverbSend.gain.value = 0.35;
+		this.impactReverbSend.connect( convolver );
+
+		this.engineReverbSend = ctx.createGain();
+		this.engineReverbSend.gain.value = 0.11;
+		this.engineReverbSend.connect( convolver );
+
+		this._impactHost = playerTarget ?? new THREE.Object3D();
+		this._engineInitPending = true;
+
+		// Collision one-shots: two hardness sets of three seeded variations
+		// each (soft knocks dully, hard crunches). Three shared players swap
+		// in a random buffer per hit and add rate/tone variation on top.
+		for ( let i = 0; i < 3; i ++ ) this.impactBuffers.push( createImpactBuffer( ctx, i + 1, 0.4 ) );
+		for ( let i = 0; i < 3; i ++ ) this.impactBuffers.push( createImpactBuffer( ctx, i + 4, 1.0 ) );
+		for ( let i = 0; i < 3; i ++ ) {
+
+			this.impactPlayers.push(
+				this.createSampleSource( this.impactReverbSend, this._impactHost, this._impactDistanceFilters )
+			);
+
+		}
+
+		if ( playerTarget ) {
+
+			this.addVoice( 0, playerTarget, { volumeScale: 1 } );
+
+		}
+
+		const loader = new THREE.AudioLoader();
+
+		loader.load( 'audio/skid.ogg', ( buffer ) => {
+
+			this._skidBuffer = buffer;
+			for ( const voice of this.voices.values() ) {
+
+				voice._applySkidBuffer( buffer );
+
+			}
+
+		} );
+
+		const unlock = () => {
+
+			if ( this.unlocked ) return;
+			this.unlocked = true;
+
+			if ( ctx.state === 'suspended' ) ctx.resume();
+
+			if ( this._engineInitPending ) {
+
+				this._engineInitPending = false;
+				this._initAllEngines().catch( ( e ) => {
+
+					console.warn( 'Engine synth unavailable:', e );
+
+				} );
+
+			}
+
+			this.startSounds();
+
+			window.removeEventListener( 'keydown', unlock );
+			window.removeEventListener( 'click', unlock );
+			window.removeEventListener( 'touchstart', unlock );
+
+		};
+
+		window.addEventListener( 'keydown', unlock );
+		window.addEventListener( 'click', unlock );
+		window.addEventListener( 'touchstart', unlock );
+
+		// Pause all audio when the tab is hidden; resume once it's visible
+		// again (only if the user has already interacted to unlock playback).
+		document.addEventListener( 'visibilitychange', () => {
+
+			if ( document.hidden ) {
+
+				if ( ctx.state === 'running' ) ctx.suspend();
+
+			} else if ( this.unlocked && ctx.state === 'suspended' ) {
+
+				ctx.resume();
+
+			}
+
+		} );
+
+	}
+
+	ensureEngineWorklet() {
+
+		if ( ! this._engineWorkletPromise ) {
+
+			const ctx = this.listener.context;
+			const workletPath = new URL( 'js/EngineWorklet.js', new URL( import.meta.env.BASE_URL, window.location.href ) ).href;
+			this._engineWorkletPromise = ctx.audioWorklet.addModule( workletPath );
+
+		}
+
+		return this._engineWorkletPromise;
+
+	}
+
+	async _initAllEngines() {
+
+		await this.ensureEngineWorklet();
+		for ( const voice of this.voices.values() ) {
+
+			if ( ! voice.engineRpmParam ) await voice.initEngine();
+
+		}
+
+	}
+
+	/**
+	 * @param {number|string} id
+	 * @param {THREE.Object3D} target
+	 * @param {{ volumeScale?: number, isBot?: boolean }} [options]
+	 */
+	addVoice( id, target, options = {} ) {
+
+		if ( this.voices.has( id ) ) this.removeVoice( id );
+
+		const volumeScale = options.volumeScale ?? 1;
+		const isBot = Boolean( options.isBot );
+		const voice = new VehicleAudioVoice( this, id, target, volumeScale, isBot );
+		this.voices.set( id, voice );
+
+		if ( this.unlocked && ! this._engineInitPending ) {
+
+			voice.initEngine().catch( ( e ) => {
+
+				console.warn( 'Engine synth unavailable:', e );
+
+			} );
+
+		}
+
+		return voice;
+
+	}
+
+	/**
+	 * @param {number|string} id
+	 */
+	removeVoice( id ) {
+
+		const voice = this.voices.get( id );
+		if ( ! voice ) return;
+		voice.dispose();
+		this.voices.delete( id );
+
+	}
+
+	/**
+	 * Keep voices in sync with the active vehicle roster (player + bots).
+	 * @param {Iterable<{ id: number|string, target: THREE.Object3D, volumeScale?: number, isBot?: boolean }>} desired
+	 */
+	syncVoices( desired ) {
+
+		const next = new Map();
+		for ( const entry of desired ) {
+
+			next.set( entry.id, entry );
+
+		}
+
+		for ( const id of [ ...this.voices.keys() ] ) {
+
+			if ( ! next.has( id ) ) this.removeVoice( id );
+
+		}
+
+		for ( const entry of next.values() ) {
+
+			const existing = this.voices.get( entry.id );
+			const isBot = Boolean( entry.isBot );
+			if ( existing && existing.target === entry.target ) {
+
+				existing.volumeScale = entry.volumeScale ?? existing.volumeScale;
+				existing.isBot = isBot;
+				existing.sampleRefDistance = isBot ? BOT_REF_DISTANCE : REF_DISTANCE;
+				existing.engineRefDistance = isBot ? BOT_ENGINE_REF_DISTANCE : ENGINE_REF_DISTANCE;
+				existing.skidSound?.setRefDistance( existing.sampleRefDistance );
+				existing.enginePositional?.setRefDistance( existing.engineRefDistance );
+				continue;
+
+			}
+
+			this.addVoice( entry.id, entry.target, {
+				volumeScale: entry.volumeScale ?? 1,
+				isBot,
+			} );
+
+		}
+
+	}
+
+	// A transparent-until-driven lowpass. filters[0] on each source is the
+	// perspective/distance filter; sample sources add a second for tone.
+	neutralLowpass() {
+
+		const filter = this.listener.context.createBiquadFilter();
+		filter.type = 'lowpass';
+		filter.Q.value = 0.0001;
+		filter.frequency.value = 24000;
+
+		return filter;
+
+	}
+
+	/**
+	 * Positional source on `target`. filters[0] is the distance filter.
+	 * @param {BiquadFilterNode[]} filters
+	 * @param {THREE.Object3D} target
+	 * @param {BiquadFilterNode[]} distanceFilterList
+	 * @param {number} [refDistance]
+	 */
+	makePositional( filters, target, distanceFilterList, refDistance = REF_DISTANCE ) {
+
+		const audio = new THREE.PositionalAudio( this.listener );
+		audio.setRefDistance( refDistance );
+		audio.panner.panningModel = 'equalpower';
+		audio.setFilters( filters );
+		distanceFilterList.push( filters[ 0 ] );
+		target.add( audio );
+
+		return audio;
+
+	}
+
+	/**
+	 * Sample player: distance filter + tone filter; reverb tapped post-gain.
+	 * @param {GainNode} reverbSend
+	 * @param {THREE.Object3D} target
+	 * @param {BiquadFilterNode[]} distanceFilterList
+	 * @param {number} [refDistance]
+	 */
+	createSampleSource( reverbSend, target, distanceFilterList, refDistance = REF_DISTANCE ) {
+
+		const tone = this.neutralLowpass();
+		const audio = this.makePositional(
+			[ this.neutralLowpass(), tone ],
+			target,
+			distanceFilterList,
+			refDistance,
+		);
+		audio.gain.connect( reverbSend );
+
+		return { sound: audio, tone };
+
+	}
+
+	startSounds() {
+
+		for ( const voice of this.voices.values() ) {
+
+			if ( voice.skidSound?.buffer && ! voice.skidSound.isPlaying ) {
+
+				voice.skidSound.play();
+
+			}
+
+		}
+
+	}
+
+	/**
+	 * @param {number|string} id
+	 * @param {number} dt
+	 * @param {number} speed
+	 * @param {number} throttle
+	 * @param {number} driftIntensity
+	 */
+	updateVoice( id, dt, speed, throttle, driftIntensity ) {
+
+		const voice = this.voices.get( id );
+		if ( voice ) voice.update( dt, speed, throttle, driftIntensity );
+
+	}
+
+	/**
+	 * Force listener + source panners to the current world poses via setValueAtTime.
+	 * Call after camera / vehicle transforms update; before or instead of relying on
+	 * Three's linearRamp path during render.
+	 */
+	syncSpatialTransforms() {
+
+		if ( ! this.listener || ! this.unlocked ) return;
+
+		const ctx = this.listener.context;
+		if ( ctx.state !== 'running' ) return;
+
+		const t = ctx.currentTime;
+
+		this.listener.updateWorldMatrix( true, false );
+		this.listener.matrixWorld.decompose( _syncPos, _syncQuat, _syncScale );
+		_syncForward.set( 0, 0, - 1 ).applyQuaternion( _syncQuat );
+		_syncUp.set( 0, 1, 0 ).applyQuaternion( _syncQuat );
+
+		const native = ctx.listener;
+		if ( native.positionX ) {
+
+			setAudioParamVec3(
+				native.positionX, native.positionY, native.positionZ,
+				_syncPos.x, _syncPos.y, _syncPos.z, t,
+			);
+			setAudioParamVec3(
+				native.forwardX, native.forwardY, native.forwardZ,
+				_syncForward.x, _syncForward.y, _syncForward.z, t,
+			);
+			setAudioParamVec3(
+				native.upX, native.upY, native.upZ,
+				_syncUp.x, _syncUp.y, _syncUp.z, t,
+			);
+
+		} else {
+
+			native.setPosition( _syncPos.x, _syncPos.y, _syncPos.z );
+			native.setOrientation(
+				_syncForward.x, _syncForward.y, _syncForward.z,
+				_syncUp.x, _syncUp.y, _syncUp.z,
+			);
+
+		}
+
+		for ( const voice of this.voices.values() ) {
+
+			syncPositionalAudio( voice.enginePositional, t );
+			if ( voice.skidSound && ( voice.skidSound.hasPlaybackControl === false || voice.skidSound.isPlaying ) ) {
+
+				syncPositionalAudio( voice.skidSound, t );
+
+			}
+
+		}
+
+		for ( const { sound } of this.impactPlayers ) {
+
+			if ( sound?.isPlaying ) syncPositionalAudio( sound, t );
+
+		}
+
+	}
+
+	/**
+	 * Convenience: update player voice id 0 (legacy call sites).
+	 * @param {number} dt
+	 * @param {number} speed
+	 * @param {number} throttle
+	 * @param {number} driftIntensity
+	 */
+	update( dt, speed, throttle, driftIntensity ) {
+
+		this.updateVoice( 0, dt, speed, throttle, driftIntensity );
+
+	}
+
+	/**
+	 * @param {number} impactVelocity
+	 * @param {{ volumeScale?: number, target?: THREE.Object3D, isBot?: boolean }} [options]
+	 */
+	playImpact( impactVelocity, options = {} ) {
 
 		if ( ! this.unlocked ) return;
+
+		const volumeScale = options.volumeScale ?? 1;
+		const target = options.target ?? this._impactHost;
+		const isBot = Boolean( options.isBot );
+
+		if ( target && this.listener && isBot ) {
+
+			this.listener.getWorldPosition( _listenerPos );
+			target.getWorldPosition( _targetPos );
+			if ( botDistanceGain( _listenerPos.distanceTo( _targetPos ) ) <= 0 ) return;
+
+		}
 
 		// Round-robin a player; swap in a random buffer from the soft or hard
 		// set so repeated hits of the same strength still differ.
@@ -411,11 +923,27 @@ export class GameAudio {
 		const buffer = this.impactBuffers[ set + ( Math.random() * 3 | 0 ) ];
 
 		if ( sound.isPlaying ) sound.stop();
+
+		if ( target && sound.parent !== target ) {
+
+			target.add( sound );
+
+		}
+
 		sound.setBuffer( buffer );
+
+		let distanceScale = 1;
+		if ( target && this.listener && isBot ) {
+
+			distanceScale = botDistanceGain( _listenerPos.distanceTo( _targetPos ) );
+
+		}
 
 		const volume = THREE.MathUtils.clamp(
 			remap( impactVelocity, 0, IMPACT_MAX_VELOCITY, 0.01, 1.0 ), 0.01, 1.0 );
-		sound.setVolume( volume );
+		sound.setVolume( volume * this._sfxVolume * volumeScale * distanceScale );
+		// Always reset — shared pool may have been last used by a bot or player.
+		sound.setRefDistance( isBot ? BOT_REF_DISTANCE : REF_DISTANCE );
 
 		// Variation on top of the seeded buffers: pitch jitter per hit,
 		// tone tracks hit strength
@@ -424,12 +952,25 @@ export class GameAudio {
 		const brightness = THREE.MathUtils.clamp( impactVelocity / IMPACT_MAX_VELOCITY, 0, 1 );
 		tone.frequency.value = ( 2500 + brightness * 9000 ) * ( 0.8 + Math.random() * 0.4 );
 
+		if ( target && this.listener ) {
+
+			this.listener.getWorldPosition( _listenerPos );
+			target.getWorldPosition( _targetPos );
+			const cutoff = distanceCutoff( _listenerPos.distanceTo( _targetPos ) );
+			const distFilter = sound.getFilters?.()?.[ 0 ];
+			if ( distFilter ) distFilter.frequency.value = cutoff;
+
+		}
+
 		sound.play();
 
-		// PositionalAudio only tracks the panner while playing, so a one-shot
-		// otherwise starts at a stale position. Snap it to the car now that
-		// it's playing, so the crash attack is localised from the first sample.
-		sound.updateMatrixWorld( true );
+		// Snap panner immediately (setValueAtTime) so the attack is localised
+		// from the first sample — Three's linearRamp path is unreliable here.
+		if ( this.listener.context.state === 'running' ) {
+
+			syncPositionalAudio( sound, this.listener.context.currentTime );
+
+		}
 
 	}
 

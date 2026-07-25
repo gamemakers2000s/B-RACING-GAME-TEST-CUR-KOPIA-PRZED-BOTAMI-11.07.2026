@@ -1,17 +1,11 @@
 import { ORIENT_DEG, TYPE_NAMES } from '../Track.js';
+import { TRACK_EXIT_DIRECTIONS, getTrackCellExits } from './trackCellExits.js';
 
 const FINISH = TYPE_NAMES[ 3 ];
 
 /** @typedef {[number, number, string, number]} GridCell */
 /** @typedef {{ gx: number, gz: number, orient: number }} TrackCheckpoint */
 /** @typedef {{ gx: number, gz: number }} GridPos */
-
-const NEIGHBORS = [
-	[ 0, 1 ],
-	[ 0, - 1 ],
-	[ 1, 0 ],
-	[ - 1, 0 ],
-];
 
 /**
  * Godot orient for a unit grid step (toward next cell on the loop).
@@ -45,6 +39,7 @@ export function deltaFromOrient( orient ) {
 
 /**
  * Walk the track loop starting at finish, first step along finish forward.
+ * Follows piece exits (not raw adjacency) so nested/adjacent loops cannot shortcut.
  * Returns ordered cell positions including finish at index 0; does not repeat finish at end.
  * @param {GridCell[]} cells
  * @returns {{ path: GridPos[], closed: boolean }}
@@ -67,34 +62,41 @@ export function walkTrackLoop( cells ) {
 
 	const start = { gx: finish[ 0 ], gz: finish[ 1 ] };
 	const [ fdx, fdz ] = deltaFromOrient( finish[ 3 ] );
-	const firstKey = ( start.gx + fdx ) + ',' + ( start.gz + fdz );
-	if ( ! byKey.has( firstKey ) ) return { path: [ start ], closed: false };
+	const finishExits = getTrackCellExits( finish );
+	const startDir = TRACK_EXIT_DIRECTIONS.find( ( d ) => d.dx === fdx && d.dz === fdz );
+	if ( ! startDir || ! ( finishExits & startDir.bit ) ) {
+		return { path: [ start ], closed: false };
+	}
+
+	const first = byKey.get( ( start.gx + fdx ) + ',' + ( start.gz + fdz ) );
+	if ( ! first || ! ( getTrackCellExits( first ) & startDir.opposite ) ) {
+		return { path: [ start ], closed: false };
+	}
 
 	/** @type {GridPos[]} */
 	const path = [ start ];
-	let prev = start;
-	let cur = { gx: start.gx + fdx, gz: start.gz + fdz };
+	let prev = finish;
+	let cur = first;
 	const maxSteps = byKey.size + 2;
 
 	for ( let i = 0; i < maxSteps; i ++ ) {
-		if ( cur.gx === start.gx && cur.gz === start.gz ) {
-			return { path, closed: true };
+		if ( cur[ 0 ] === start.gx && cur[ 1 ] === start.gz ) {
+			return { path, closed: path.length === byKey.size };
 		}
-		path.push( cur );
+		path.push( { gx: cur[ 0 ], gz: cur[ 1 ] } );
 
-		/** @type {GridPos | null} */
-		let next = null;
-		for ( const [ dx, dz ] of NEIGHBORS ) {
-			const nx = cur.gx + dx;
-			const nz = cur.gz + dz;
-			if ( nx === prev.gx && nz === prev.gz ) continue;
-			if ( ! byKey.has( nx + ',' + nz ) ) continue;
-			next = { gx: nx, gz: nz };
-			break;
+		const exits = getTrackCellExits( cur );
+		/** @type {GridCell[]} */
+		const candidates = [];
+		for ( const direction of TRACK_EXIT_DIRECTIONS ) {
+			if ( ! ( exits & direction.bit ) ) continue;
+			const next = byKey.get( ( cur[ 0 ] + direction.dx ) + ',' + ( cur[ 1 ] + direction.dz ) );
+			if ( ! next || next === prev ) continue;
+			if ( getTrackCellExits( next ) & direction.opposite ) candidates.push( next );
 		}
-		if ( ! next ) break;
+		if ( candidates.length !== 1 ) break;
 		prev = cur;
-		cur = next;
+		cur = candidates[ 0 ];
 	}
 
 	return { path, closed: false };

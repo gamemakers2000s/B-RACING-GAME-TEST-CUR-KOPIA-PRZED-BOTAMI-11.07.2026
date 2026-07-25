@@ -30,7 +30,7 @@ Porting constants from the Godot Kenney Starter Kit Racing project. Keep these a
 | Corner arc center (local) | `(-CELL_HALF, +CELL_HALF)` |
 | Outer wall radius | `2 * CELL_HALF - 0.25` |
 
-Shapes in the JS port use crashcat cuboids approximating Godot `ConcavePolygonShape3D` vertices from `_godot/models/Library/mesh-library.tscn`.
+Shapes in the JS port use crashcat cuboids approximating Godot `ConcavePolygonShape3D` vertices from the upstream Kenney project (`_godot/models/Library/mesh-library.tscn`). That `_godot/` tree is **not shipped** in this repository — treat the path as upstream-only reference when aligning colliders.
 
 ## Orientation mapping (Godot GridMap index → degrees)
 
@@ -47,4 +47,4 @@ Shapes in the JS port use crashcat cuboids approximating Godot `ConcavePolygonSh
 - Skid: `public/audio/skid.ogg` with tone/pitch variation
 - Spatial sources on vehicle; distance lowpass and outdoor reverb in `Audio.js`
 
-Agent entry: `AGENTS.md`. Concise pointer file: `CLAUDE.md`.
+Agent entry: `AGENTS.md`. Short status pointer: `HANDOFF.md`.

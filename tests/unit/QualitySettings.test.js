@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { resolveQualityLevel, getQualityProfile, resolveQualityProfile } from '../../js/rendering/QualitySettings.js';
+import {
+	resolveQualityLevel,
+	getQualityProfile,
+	resolveQualityProfile,
+	applyReduceResolutionCap,
+} from '../../js/rendering/QualitySettings.js';
 
 const baseRuntime = {
 	test: false,
@@ -29,10 +34,47 @@ describe( 'QualitySettings', () => {
 	} );
 
 	it( 'caps DPR per quality level', () => {
-		expect( getQualityProfile( 'low', 3 ).maxDpr ).toBe( 1 );
+		expect( getQualityProfile( 'low', 3 ).maxDpr ).toBe( 1.5 );
 		expect( getQualityProfile( 'medium', 3 ).maxDpr ).toBe( 1.5 );
 		expect( getQualityProfile( 'high', 3 ).maxDpr ).toBe( 2 );
 		expect( getQualityProfile( 'test', 3 ).maxDpr ).toBe( 1 );
 		expect( resolveQualityProfile( { quality: 'auto' }, 3 ).maxDpr ).toBeLessThanOrEqual( 2 );
+	} );
+
+	it( 'Lower resolution preference caps maxDpr to 1', () => {
+		const low = getQualityProfile( 'low', 3 );
+		expect( applyReduceResolutionCap( low, false ).maxDpr ).toBe( 1.5 );
+		expect( applyReduceResolutionCap( low, true ).maxDpr ).toBe( 1 );
+		expect( applyReduceResolutionCap( getQualityProfile( 'high', 3 ), true ).maxDpr ).toBe( 1 );
+	} );
+
+	it( 'exposes forest LOD distance fracs on every profile', () => {
+		for ( const level of /** @type {const} */ ( [ 'low', 'medium', 'high', 'test' ] ) ) {
+			const profile = getQualityProfile( level );
+			expect( profile.forestLodFrac ).toBeGreaterThan( 0 );
+			expect( profile.forestCullFrac ).toBeGreaterThan( profile.forestLodFrac );
+		}
+	} );
+
+	it( 'disables bloom on low and test', () => {
+		expect( getQualityProfile( 'low' ).bloomEnabled ).toBe( false );
+		expect( getQualityProfile( 'test' ).bloomEnabled ).toBe( false );
+		expect( getQualityProfile( 'medium' ).bloomEnabled ).toBe( true );
+		expect( getQualityProfile( 'high' ).bloomEnabled ).toBe( true );
+	} );
+
+	it( 'low and test tighten AA, deco shadows, forest pad, and probes', () => {
+		for ( const level of /** @type {const} */ ( [ 'low', 'test' ] ) ) {
+			const profile = getQualityProfile( level );
+			expect( profile.antialias ).toBe( false );
+			expect( profile.decoCastShadow ).toBe( false );
+			expect( profile.forestPad ).toBe( 2 );
+			expect( profile.lightProbeStep ).toBe( 6 );
+		}
+		const medium = getQualityProfile( 'medium' );
+		expect( medium.antialias ).toBe( true );
+		expect( medium.decoCastShadow ).toBe( true );
+		expect( medium.forestPad ).toBe( 3 );
+		expect( medium.lightProbeStep ).toBe( 4 );
 	} );
 } );

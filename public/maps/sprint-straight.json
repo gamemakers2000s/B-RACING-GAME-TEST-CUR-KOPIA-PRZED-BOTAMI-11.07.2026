@@ -1,0 +1,19 @@
+{
+	"id": "sprint-straight",
+	"name": "Sprint Straight",
+	"layout": "point-to-point",
+	"cells": [
+		[0, 0, "track-straight", 0],
+		[0, 1, "track-straight", 0],
+		[0, 2, "track-straight", 0],
+		[0, 3, "track-straight", 0],
+		[0, 4, "track-straight", 0],
+		[0, 5, "track-straight", 0],
+		[0, 6, "track-straight", 0],
+		[0, 7, "track-finish", 0]
+	],
+	"checkpoints": [
+		{ "gx": 0, "gz": 2, "orient": 0 },
+		{ "gx": 0, "gz": 5, "orient": 0 }
+	]
+}

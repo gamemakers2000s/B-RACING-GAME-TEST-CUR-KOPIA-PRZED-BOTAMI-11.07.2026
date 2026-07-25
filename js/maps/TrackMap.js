@@ -14,69 +14,151 @@
  * @typedef {{
  *   id: string,
  *   name: string,
+ *   layout: 'circuit' | 'point-to-point',
  *   cells: GridCell[],
  *   checkpoints: TrackCheckpoint[],
  * }} TrackMap
  */
 
-const ID_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/i;
+import {
+	TRACK_LAYOUTS,
+	isValidTrackId,
+	normalizeTrackLayout,
+	parseTrackMapStructure,
+	validateTrackMap,
+} from './TrackValidator.js';
 
-/**
- * @param {string} id
- * @returns {boolean}
- */
-export function isValidTrackId( id ) {
-	return id === '__draft__' || ID_RE.test( id );
-}
+export {
+	TRACK_LAYOUTS,
+	isValidTrackId,
+	normalizeTrackLayout,
+	validateTrackMap,
+};
 
 /**
  * @param {unknown} raw
  * @returns {TrackMap | null}
  */
 export function parseTrackMap( raw ) {
-	if ( ! raw || typeof raw !== 'object' ) return null;
-	const data = /** @type {Record<string, unknown>} */ ( raw );
-	if ( typeof data.id !== 'string' || ! isValidTrackId( data.id ) ) return null;
-	if ( typeof data.name !== 'string' || ! data.name.trim() ) return null;
-	if ( ! Array.isArray( data.cells ) || data.cells.length === 0 ) return null;
+	return parseTrackMapStructure( raw ).map;
+}
 
-	/** @type {GridCell[]} */
-	const cells = [];
-	for ( const entry of data.cells ) {
-		if ( ! Array.isArray( entry ) || entry.length < 4 ) return null;
-		const gx = Number( entry[ 0 ] );
-		const gz = Number( entry[ 1 ] );
-		const type = entry[ 2 ];
-		const orient = Number( entry[ 3 ] );
-		if ( ! Number.isInteger( gx ) || ! Number.isInteger( gz ) ) return null;
-		if ( typeof type !== 'string' || ! type.startsWith( 'track-' ) ) return null;
-		if ( ! Number.isFinite( orient ) ) return null;
-		cells.push( [ gx, gz, type, orient ] );
-	}
+/**
+ * @typedef {{
+ *   ok: boolean,
+ *   status: 'ok' | 'invalid-id' | 'missing' | 'invalid-json' | 'invalid-track',
+ *   map: TrackMap | null,
+ *   editableMap: TrackMap | null,
+ *   validation: ReturnType<typeof validateTrackMap>,
+ * }} TrackMapLoadResult
+ */
 
-	/** @type {TrackCheckpoint[]} */
-	const checkpoints = [];
-	if ( data.checkpoints !== undefined ) {
-		if ( ! Array.isArray( data.checkpoints ) ) return null;
-		for ( const cp of data.checkpoints ) {
-			if ( ! cp || typeof cp !== 'object' ) return null;
-			const row = /** @type {Record<string, unknown>} */ ( cp );
-			const gx = Number( row.gx );
-			const gz = Number( row.gz );
-			const orient = Number( row.orient );
-			if ( ! Number.isInteger( gx ) || ! Number.isInteger( gz ) || ! Number.isFinite( orient ) ) {
-				return null;
+function emptyValidation( code, message ) {
+	return {
+		valid: false,
+		map: null,
+		layout: TRACK_LAYOUTS.CIRCUIT,
+		closed: false,
+		path: [],
+		start: null,
+		finish: null,
+		errors: [ { code, message } ],
+	};
+}
+
+/**
+ * Load a map and preserve structured diagnostics. Topologically invalid maps
+ * expose `editableMap` so the editor can open and repair them.
+ *
+ * @param {string} id
+ * @returns {Promise<TrackMapLoadResult>}
+ */
+export async function loadTrackMapResult( id ) {
+	if ( id === '__draft__' ) {
+		try {
+			const raw = localStorage.getItem( 'racing.track.draft' );
+			if ( ! raw ) {
+				const validation = emptyValidation( 'TRACK_NOT_FOUND', 'Draft track was not found.' );
+				return {
+					ok: false,
+					status: 'missing',
+					map: null,
+					editableMap: null,
+					validation,
+				};
 			}
-			checkpoints.push( { gx, gz, orient } );
+			const validation = validateTrackMap( JSON.parse( raw ) );
+			return {
+				ok: validation.valid,
+				status: validation.valid ? 'ok' : 'invalid-track',
+				map: validation.valid ? validation.map : null,
+				editableMap: validation.map,
+				validation,
+			};
+		} catch {
+			const validation = emptyValidation( 'INVALID_JSON', 'Draft track JSON is invalid.' );
+			return {
+				ok: false,
+				status: 'invalid-json',
+				map: null,
+				editableMap: null,
+				validation,
+			};
 		}
 	}
-
-	return {
-		id: data.id,
-		name: data.name.trim(),
-		cells,
-		checkpoints,
-	};
+	if ( typeof id !== 'string' || ! isValidTrackId( id ) || id === '__draft__' ) {
+		const validation = emptyValidation( 'INVALID_ID', 'Track id is invalid.' );
+		return {
+			ok: false,
+			status: 'invalid-id',
+			map: null,
+			editableMap: null,
+			validation,
+		};
+	}
+	try {
+		const res = await fetch( `./maps/${ encodeURIComponent( id ) }.json`, { cache: 'no-cache' } );
+		if ( ! res.ok ) {
+			const validation = emptyValidation( 'TRACK_NOT_FOUND', `Track "${ id }" was not found.` );
+			return {
+				ok: false,
+				status: 'missing',
+				map: null,
+				editableMap: null,
+				validation,
+			};
+		}
+		let raw;
+		try {
+			raw = await res.json();
+		} catch {
+			const validation = emptyValidation( 'INVALID_JSON', `Track "${ id }" contains invalid JSON.` );
+			return {
+				ok: false,
+				status: 'invalid-json',
+				map: null,
+				editableMap: null,
+				validation,
+			};
+		}
+		const validation = validateTrackMap( raw );
+		return {
+			ok: validation.valid,
+			status: validation.valid ? 'ok' : 'invalid-track',
+			map: validation.valid ? validation.map : null,
+			editableMap: validation.map,
+			validation,
+		};
+	} catch {
+		const validation = emptyValidation( 'TRACK_NOT_FOUND', `Track "${ id }" could not be loaded.` );
+		return {
+			ok: false,
+			status: 'missing',
+			map: null,
+			editableMap: null,
+			validation,
+		};
+	}
 }
 
 /**
@@ -84,23 +166,8 @@ export function parseTrackMap( raw ) {
  * @returns {Promise<TrackMap | null>}
  */
 export async function loadTrackMap( id ) {
-	if ( id === '__draft__' ) {
-		try {
-			const raw = localStorage.getItem( 'racing.track.draft' );
-			if ( ! raw ) return null;
-			return parseTrackMap( JSON.parse( raw ) );
-		} catch {
-			return null;
-		}
-	}
-	if ( typeof id !== 'string' || ! ID_RE.test( id ) ) return null;
-	try {
-		const res = await fetch( `./maps/${ encodeURIComponent( id ) }.json`, { cache: 'no-cache' } );
-		if ( ! res.ok ) return null;
-		return parseTrackMap( await res.json() );
-	} catch {
-		return null;
-	}
+	const result = await loadTrackMapResult( id );
+	return result.map;
 }
 
 /**
@@ -111,6 +178,7 @@ export function storeDraftTrackMap( map ) {
 		localStorage.setItem( 'racing.track.draft', JSON.stringify( {
 			id: '__draft__',
 			name: map.name || 'Draft',
+			layout: normalizeTrackLayout( map.layout ),
 			cells: map.cells,
 			checkpoints: map.checkpoints ?? [],
 		} ) );
@@ -131,7 +199,7 @@ export async function loadTrackIndex() {
 			&& typeof entry === 'object'
 			&& typeof entry.id === 'string'
 			&& typeof entry.name === 'string'
-			&& ID_RE.test( entry.id )
+			&& isValidTrackId( entry.id )
 		) );
 	} catch {
 		return [];
@@ -146,6 +214,7 @@ export function serializeTrackMap( map ) {
 	return JSON.stringify( {
 		id: map.id,
 		name: map.name,
+		layout: normalizeTrackLayout( map.layout ),
 		cells: map.cells,
 		checkpoints: map.checkpoints ?? [],
 	}, null, '\t' );

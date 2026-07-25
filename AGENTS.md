@@ -42,7 +42,10 @@ Canonical instructions for Cursor, Codex, and other coding agents working in thi
 5. `docs/UI.md`
 6. `docs/DEBUG-API.md`
 7. `docs/TESTING.md`
-8. `CODEX_HANDOFF.md` — short status pointer (optional)
+8. `docs/PERFORMANCE.md`
+9. `docs/PLATFORM-INTEGRATION.md`
+10. `docs/UPSTREAM-CONVENTIONS.md`
+11. `HANDOFF.md` — short status pointer (optional)
 
 ## Required workflow
 

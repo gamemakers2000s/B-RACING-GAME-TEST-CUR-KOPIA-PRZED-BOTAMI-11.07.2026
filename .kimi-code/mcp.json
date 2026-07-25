@@ -1,0 +1,15 @@
+{
+  "mcpServers": {
+    "blender": {
+      "command": "C:\\Users\\Norbert\\AppData\\Roaming\\uv\\tools\\blender-mcp\\Scripts\\blender-mcp.exe",
+      "args": [],
+      "env": {
+        "PYTHONUTF8": "1",
+        "PYTHONIOENCODING": "utf-8"
+      },
+      "startupTimeoutMs": 90000,
+      "toolTimeoutMs": 300000,
+      "enabled": true
+    }
+  }
+}

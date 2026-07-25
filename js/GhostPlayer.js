@@ -134,8 +134,28 @@ export function limitPoseTravelSpeed( previous, desired, elapsed, maxSpeed ) {
 	return limited;
 }
 
-/** Seconds before PB finish for practice reset (R). */
-export const PRACTICE_RESET_LEAD_SECONDS = 0.8;
+/** Default seconds before PB finish for practice reset (R). */
+export const PRACTICE_RESET_LEAD_SECONDS = 1;
+
+export const PRACTICE_RESET_LEAD_MIN = 0.5;
+export const PRACTICE_RESET_LEAD_MAX = 1;
+export const PRACTICE_RESET_LEAD_STEP = 0.1;
+
+/**
+ * Clamp/quantize lead to 0.5..1.0 in steps of 0.1.
+ * @param {unknown} value
+ * @returns {number}
+ */
+export function normalizePracticeResetLead( value ) {
+	if ( value === null || value === undefined || value === '' ) {
+		return PRACTICE_RESET_LEAD_SECONDS;
+	}
+	const n = Number( value );
+	if ( ! Number.isFinite( n ) ) return PRACTICE_RESET_LEAD_SECONDS;
+	const stepped = Math.round( n / PRACTICE_RESET_LEAD_STEP ) * PRACTICE_RESET_LEAD_STEP;
+	const clamped = Math.min( PRACTICE_RESET_LEAD_MAX, Math.max( PRACTICE_RESET_LEAD_MIN, stepped ) );
+	return Math.round( clamped * 10 ) / 10;
+}
 
 /**
  * @param {number} lapTime
@@ -143,8 +163,9 @@ export const PRACTICE_RESET_LEAD_SECONDS = 0.8;
  * @returns {number | null} null when lap is too short for a hot approach
  */
 export function practiceResetTime( lapTime, leadSeconds = PRACTICE_RESET_LEAD_SECONDS ) {
-	if ( ! Number.isFinite( lapTime ) || lapTime <= leadSeconds ) return null;
-	return lapTime - leadSeconds;
+	const lead = normalizePracticeResetLead( leadSeconds );
+	if ( ! Number.isFinite( lapTime ) || lapTime <= lead ) return null;
+	return lapTime - lead;
 }
 
 /**

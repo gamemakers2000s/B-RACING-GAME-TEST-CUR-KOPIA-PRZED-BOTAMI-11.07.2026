@@ -226,12 +226,14 @@ test.describe( 'ghost', () => {
 	} );
 
 	test( 'practice reset restores PB pose, lap time, and rolling pace without turbo', async ( { page } ) => {
-		await page.addInitScript( ( { ghostKey, bestKey, payload } ) => {
+		await page.addInitScript( ( { ghostKey, bestKey, leadKey, payload } ) => {
 			localStorage.setItem( ghostKey, payload );
 			localStorage.setItem( bestKey, '2' );
+			localStorage.setItem( leadKey, '0.8' );
 		}, {
 			ghostKey: GHOST_KEY,
 			bestKey: BEST_KEY,
+			leadKey: 'racing.test.settings.practiceResetLead',
 			payload: buildPracticeResetGhostPayload( 40 ),
 		} );
 
@@ -255,32 +257,34 @@ test.describe( 'ghost', () => {
 		} ) );
 		expect( timerText.current ).toBe( '0:00.00' );
 		expect( timerText.best ).toBe( '0:02.00' );
+		await expect( page.getByTestId( 'practice-reset-countdown-digit' ) ).toHaveText( '3' );
 
-		await game.step( 6 );
+		await game.step( 30 );
 		state = await game.getState();
 		ghost = await page.evaluate( () => window.__GAME_DEBUG__.getGhostInfo() );
 		expect( state.lap.currentTime ).toBe( 0 );
 		expect( state.vehicle.speed ).toBeLessThan( 0.1 );
 		expect( ghost.visible ).toBe( false );
+		await expect( page.getByTestId( 'practice-reset-countdown-digit' ) ).toHaveText( '2' );
 
-		await game.clearInput();
-		await game.step( 1 );
+		await game.step( 30 );
 		state = await game.getState();
 		expect( state.lap.currentTime ).toBe( 0 );
+		await expect( page.getByTestId( 'practice-reset-countdown-digit' ) ).toHaveText( '1' );
 
-		await game.setInput( FULL_THROTTLE );
-		await game.step( 1 );
+		await game.step( 30 );
 		state = await game.getState();
 		ghost = await page.evaluate( () => window.__GAME_DEBUG__.getGhostInfo() );
-		expect( state.lap.currentTime ).toBeCloseTo( 1.2 + 1 / 60, 2 );
+		expect( state.lap.currentTime ).toBeCloseTo( 1.2, 3 );
 		expect( ghost.playTime ).toBeCloseTo( state.lap.currentTime, 3 );
 		expect( ghost.visible ).toBe( true );
 		expect( ghost.recorderActive ).toBe( true );
 		expect( state.vehicle.position[ 2 ] ).toBeCloseTo( ghost.position.z, 0 );
 		expect( state.vehicle.speed ).toBeGreaterThan( 15 );
 		expect( state.vehicle.speed ).toBeLessThan( 21 );
+		await expect( page.getByTestId( 'practice-reset-countdown' ) ).not.toHaveClass( /is-visible/ );
 
-		await game.step( 6 );
+		await game.step( 7 );
 		state = await game.getState();
 		ghost = await page.evaluate( () => window.__GAME_DEBUG__.getGhostInfo() );
 		expect( Math.abs( state.vehicle.position[ 2 ] - ghost.position.z ) ).toBeLessThan( 1 );

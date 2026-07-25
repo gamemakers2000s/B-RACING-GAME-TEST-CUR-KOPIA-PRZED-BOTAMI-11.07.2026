@@ -76,6 +76,11 @@ export function buildGameState( app ) {
 			lastTime: lap.lastLap === null ? 0 : lap.lastLap,
 			bestTime: lap.bestLap === null ? 0 : lap.bestLap,
 		},
+		bots: {
+			count: app.botManager?.getBots().length ?? 0,
+			hash: app.botManager?.hasher.current ?? '00000000',
+			trackHash: app.trackNavigation?.hash ?? null,
+		},
 		rendering: {
 			width: app.renderer.domElement.width,
 			height: app.renderer.domElement.height,

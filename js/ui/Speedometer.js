@@ -1,5 +1,6 @@
 import {
 	SPEED_UNITS,
+	convertSpeed,
 	formatSpeedValue,
 	getSpeedUnitLabel,
 	horizontalSpeed,
@@ -7,6 +8,13 @@ import {
 
 const SPEED_SMOOTHING_SECONDS = 0.12;
 const SPEED_DEADZONE_MPS = 0.15;
+
+// Gauge arc full-scale per unit: vehicle top speed is 1.5 × 12.5 world m/s
+// (≈67.5 km/h / 42 mph); rounded up so physics overshoot (jumps) still fits.
+const GAUGE_SCALE_MAX = Object.freeze( {
+	[ SPEED_UNITS.KMH ]: 80,
+	[ SPEED_UNITS.MPH ]: 50,
+} );
 
 const UNIT_ACCESSIBILITY_LABELS = Object.freeze( {
 	[ SPEED_UNITS.KMH ]: 'kilometres per hour',
@@ -93,6 +101,20 @@ export class Speedometer {
 		element.setAttribute( 'aria-label', 'Vehicle speed' );
 		element.dataset.testid = 'speedometer';
 
+		const gauge = this._document.createElementNS( 'http://www.w3.org/2000/svg', 'svg' );
+		gauge.setAttribute( 'class', 'speedometer__gauge' );
+		gauge.setAttribute( 'viewBox', '0 0 120 68' );
+		gauge.setAttribute( 'aria-hidden', 'true' );
+		gauge.innerHTML =
+			'<defs><linearGradient id="speed-gauge-grad" x1="0" y1="0" x2="1" y2="0">' +
+			'<stop offset="0" stop-color="#58cc02" />' +
+			'<stop offset="0.55" stop-color="#ffc531" />' +
+			'<stop offset="1" stop-color="#ff4b4b" />' +
+			'</linearGradient></defs>' +
+			'<path class="speedometer__gauge-track" d="M12 60 A 48 48 0 0 1 108 60" />' +
+			'<path class="speedometer__gauge-ticks" d="M12 60 A 48 48 0 0 1 108 60" pathLength="100" />' +
+			'<path class="speedometer__gauge-fill" data-testid="speedometer-gauge-fill" d="M12 60 A 48 48 0 0 1 108 60" />';
+
 		const label = this._document.createElement( 'span' );
 		label.className = 'speedometer__label';
 		label.dataset.testid = 'speedometer-label';
@@ -114,11 +136,13 @@ export class Speedometer {
 		unit.addEventListener( 'keydown', this._onUnitKeyDown );
 
 		reading.append( value, unit );
-		element.append( label, reading );
+		element.append( gauge, label, reading );
 		this._document.body.appendChild( element );
 		this._element = element;
 		this._valueElement = value;
 		this._unitButton = unit;
+		this._gaugeFill = /** @type {SVGPathElement | null} */ ( gauge.querySelector( '.speedometer__gauge-fill' ) );
+		this._gaugeLength = 0;
 	}
 
 	_renderValue() {
@@ -126,6 +150,23 @@ export class Speedometer {
 		if ( nextValue === this._displayedValue ) return;
 		this._displayedValue = nextValue;
 		if ( this._valueElement ) this._valueElement.textContent = String( nextValue );
+		this._renderGauge();
+	}
+
+	_renderGauge() {
+		if ( ! this._gaugeFill ) return;
+		if ( ! this._gaugeLength ) {
+			try {
+				this._gaugeLength = this._gaugeFill.getTotalLength();
+			} catch {
+				this._gaugeLength = 0;
+			}
+			if ( ! this._gaugeLength ) return;
+			this._gaugeFill.style.strokeDasharray = String( this._gaugeLength );
+		}
+		const scale = GAUGE_SCALE_MAX[ this._unit ] ?? GAUGE_SCALE_MAX[ SPEED_UNITS.KMH ];
+		const frac = Math.min( 1, Math.max( 0, convertSpeed( this._displayMetersPerSecond, this._unit ) / scale ) );
+		this._gaugeFill.style.strokeDashoffset = String( this._gaugeLength * ( 1 - frac ) );
 	}
 
 	_renderUnit() {

@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { stampModelId } from './debug/ModelGeometryStats.js';
+import { ForestLod } from './rendering/ForestLod.js';
 
 export const ORIENT_DEG = { 0: 0, 10: 180, 16: 90, 22: 270 };
 
@@ -8,6 +10,7 @@ export const CELL_RAW = 9.99;
 export const GRID_SCALE = 0.75;
 
 const _dummy = new THREE.Object3D();
+const _instanceMatrix = new THREE.Matrix4();
 
 /** @type {GridCell[]} */
 export const TRACK_CELLS = [
@@ -122,9 +125,41 @@ const NPC_TRUCKS = [
 	[ 'vehicle-truck-red',    -1.36, -0.15, -23.80, 155.9 ],
 ];
 
-export function buildTrack( scene, models, customCells ) {
+/**
+ * @param {THREE.Scene} scene
+ * @param {Record<string, THREE.Object3D>} models
+ * @param {GridCell[] | null | undefined} customCells
+ * @param {{
+ *   forestTrees?: string,
+ *   forestLodFrac?: number,
+ *   forestCullFrac?: number,
+ *   forestPad?: number,
+ *   decoCastShadow?: boolean,
+ * }} [options]
+ * @returns {{ root: THREE.Group, forestLod: ForestLod | null }}
+ */
+export function buildTrack( scene, models, customCells, options = {} ) {
+
+	const existing = scene.getObjectByName( 'track-root' );
+	if ( existing ) scene.remove( existing );
+	for ( const child of [ ...scene.children ] ) {
+		if ( child.name === 'npc-truck' ) scene.remove( child );
+	}
+
+	const forestTrees = options.forestTrees === 'alt' ? 'alt' : 'classic';
+	const forestPad = Number.isFinite( options.forestPad ) ? Math.max( 0, options.forestPad | 0 ) : 3;
+	const decoCastShadow = options.decoCastShadow !== false;
+	const forestTreesModel = forestTrees === 'alt'
+		? ( models[ 'decoration-forest-trees-alt' ] ?? models[ 'decoration-forest' ] )
+		: ( models[ 'decoration-forest-trees-classic' ] ?? models[ 'decoration-forest' ] );
+	const forestTreesLodModel = forestTrees === 'alt'
+		? models[ 'decoration-forest-trees-alt-lod' ]
+		: models[ 'decoration-forest-trees-classic-lod' ];
+	const forestGroundModel = models[ 'decoration-forest-ground' ]
+		?? models[ 'decoration-forest' ];
 
 	const trackGroup = new THREE.Group();
+	trackGroup.name = 'track-root';
 	trackGroup.position.y = -0.5;
 
 	const trackPieceGroup = new THREE.Group();
@@ -132,9 +167,12 @@ export function buildTrack( scene, models, customCells ) {
 
 	const cells = customCells || TRACK_CELLS;
 
+	/** @type {ForestLod | null} */
+	let forestLod = null;
+
 	for ( const [ gx, gz, key, orient ] of cells ) {
 
-		const piece = placePiece( models, key, gx, gz, orient );
+		const piece = placePiece( models, key, gx, gz, orient, { forestTrees } );
 		if ( piece ) trackPieceGroup.add( piece );
 
 	}
@@ -183,7 +221,7 @@ export function buildTrack( scene, models, customCells ) {
 
 		}
 
-		const pad = 3;
+		const pad = forestPad;
 
 		// Simple hash for deterministic pseudo-random placement
 		function hash( gx, gz ) {
@@ -230,26 +268,30 @@ export function buildTrack( scene, models, customCells ) {
 
 		}
 
-		function createInstances( src, positions ) {
+		function createInstances( src, positions, modelId, castShadow = true ) {
 
 			if ( positions.length === 0 || ! src ) return;
 
 			const count = positions.length / 3;
+			src.updateMatrixWorld( true );
 
 			src.traverse( ( child ) => {
 
 				if ( ! child.isMesh ) return;
 
 				const inst = new THREE.InstancedMesh( child.geometry, child.material, count );
-				inst.castShadow = true;
+				inst.castShadow = castShadow;
 				inst.receiveShadow = true;
+				if ( modelId ) inst.userData.modelId = modelId;
+				if ( ! castShadow ) inst.userData.skipShadowTraverse = true;
 
 				for ( let i = 0; i < count; i ++ ) {
 
 					_dummy.position.set( positions[ i * 3 ], 0.5, positions[ i * 3 + 1 ] );
 					_dummy.rotation.y = positions[ i * 3 + 2 ] * Math.PI / 2;
 					_dummy.updateMatrix();
-					inst.setMatrixAt( i, _dummy.matrix );
+					_instanceMatrix.multiplyMatrices( _dummy.matrix, child.matrixWorld );
+					inst.setMatrixAt( i, _instanceMatrix );
 
 				}
 
@@ -259,28 +301,57 @@ export function buildTrack( scene, models, customCells ) {
 
 		}
 
-		createInstances( models[ 'decoration-empty' ], emptyPositions );
-		createInstances( models[ 'decoration-forest' ], forestPositions );
-		createInstances( models[ 'decoration-tents' ], tentPositions );
+		const forestTreesId = forestTrees === 'alt'
+			? ( models[ 'decoration-forest-trees-alt' ] ? 'decoration-forest-trees-alt' : 'decoration-forest' )
+			: ( models[ 'decoration-forest-trees-classic' ] ? 'decoration-forest-trees-classic' : 'decoration-forest' );
+		const forestTreesLodId = forestTrees === 'alt'
+			? 'decoration-forest-trees-alt-lod'
+			: 'decoration-forest-trees-classic-lod';
+		const forestGroundId = models[ 'decoration-forest-ground' ]
+			? 'decoration-forest-ground'
+			: 'decoration-forest';
+
+		const emptyStyled = resolveStyledModel( models, 'decoration-empty', forestTrees );
+		const tentsStyled = resolveStyledModel( models, 'decoration-tents', forestTrees );
+
+		createInstances( emptyStyled.model, emptyPositions, emptyStyled.id, decoCastShadow );
+		createInstances( tentsStyled.model, tentPositions, tentsStyled.id, decoCastShadow );
+
+		if ( forestPositions.length > 0 && ( forestGroundModel || forestTreesModel ) ) {
+
+			forestLod = new ForestLod( {
+				decoGroup,
+				positions: forestPositions,
+				groundModel: forestGroundModel,
+				treesModel: forestTreesModel,
+				treesLodModel: forestTreesLodModel ?? forestTreesModel,
+				groundModelId: forestGroundId,
+				treesModelId: forestTreesId,
+				treesLodModelId: forestTreesLodModel ? forestTreesLodId : forestTreesId,
+				forestLodFrac: options.forestLodFrac,
+				forestCullFrac: options.forestCullFrac,
+				decoCastShadow,
+			} );
+
+		}
 
 	}
 
 	trackGroup.add( trackPieceGroup );
 	trackGroup.add( decoGroup );
 
-	trackGroup.scale.setScalar( 0.75 );
+	trackGroup.scale.setScalar( GRID_SCALE );
 	scene.add( trackGroup );
 
 	trackGroup.updateMatrixWorld( true );
 
 	trackGroup.traverse( ( child ) => {
 
-		if ( child.isMesh ) {
+		if ( ! child.isMesh ) return;
+		if ( child.userData.skipShadowTraverse ) return;
 
-			child.castShadow = true;
-			child.receiveShadow = true;
-
-		}
+		child.castShadow = decoCastShadow;
+		child.receiveShadow = true;
 
 	} );
 
@@ -292,13 +363,15 @@ export function buildTrack( scene, models, customCells ) {
 			if ( ! src ) continue;
 
 			const npc = src.clone();
+			npc.name = 'npc-truck';
+			stampModelId( npc, key );
 			npc.position.set( x, y, z );
 			npc.rotation.y = THREE.MathUtils.degToRad( rotDeg + 180 );
 			npc.traverse( ( c ) => {
 
 				if ( c.isMesh ) {
 
-					c.castShadow = true;
+					c.castShadow = decoCastShadow;
 					c.receiveShadow = true;
 
 				}
@@ -310,14 +383,47 @@ export function buildTrack( scene, models, customCells ) {
 
 	}
 
+	return { root: trackGroup, forestLod };
+
 }
 
-export function placePiece( models, key, gx, gz, orient ) {
+/**
+ * @param {Record<string, THREE.Object3D>} models
+ * @param {string} key
+ * @param {string} forestTrees
+ * @returns {{ model: THREE.Object3D | undefined, id: string }}
+ */
+export function resolveStyledModel( models, key, forestTrees ) {
 
-	const src = models[ key ];
+	if ( forestTrees === 'alt' ) {
+
+		const altKey = key + '-alt';
+		const alt = models[ altKey ];
+		if ( alt ) return { model: alt, id: altKey };
+
+	}
+
+	return { model: models[ key ], id: key };
+
+}
+
+/**
+ * @param {Record<string, THREE.Object3D>} models
+ * @param {string} key
+ * @param {number} gx
+ * @param {number} gz
+ * @param {number} orient
+ * @param {{ forestTrees?: string }} [options]
+ */
+export function placePiece( models, key, gx, gz, orient, options = {} ) {
+
+	const forestTrees = options.forestTrees === 'alt' ? 'alt' : 'classic';
+	const styled = resolveStyledModel( models, key, forestTrees );
+	const src = styled.model;
 	if ( ! src ) return null;
 
 	const piece = src.clone();
+	stampModelId( piece, styled.id );
 	piece.position.set( ( gx + 0.5 ) * CELL_RAW, 0.5, ( gz + 0.5 ) * CELL_RAW );
 
 	const deg = ORIENT_DEG[ orient ] ?? 0;

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { rigidBody } from 'crashcat';
+import { stampModelId } from './debug/ModelGeometryStats.js';
 
 const _tmpVec = new THREE.Vector3();
 const _forward = new THREE.Vector3();
@@ -52,16 +53,59 @@ export class Vehicle {
 		this.inputZ = 0;
 
 		this.driftIntensity = 0;
+		/**
+		 * Optional entity-level out-of-bounds policy. Returning true means the
+		 * caller handled (or deliberately deferred) the reset.
+		 * @type {((vehicle: Vehicle) => boolean) | null}
+		 */
+		this.outOfBoundsHandler = null;
 
 	}
 
-	init( model ) {
+	/**
+	 * @param {THREE.Object3D} model
+	 * @param {string} [modelId]
+	 */
+	init( model, modelId ) {
+
+		this.setModel( model, modelId );
+		return this.container;
+
+	}
+
+	/**
+	 * Replace the visual mesh while keeping the physics container transform.
+	 * @param {THREE.Object3D} model
+	 * @param {string} [modelId]
+	 */
+	setModel( model, modelId ) {
+
+		while ( this.container.children.length > 0 ) {
+			this.container.remove( this.container.children[ 0 ] );
+		}
+
+		this.bodyNode = null;
+		this.wheels = [];
+		this.wheelFL = null;
+		this.wheelFR = null;
+		this.wheelBL = null;
+		this.wheelBR = null;
+
+		this._bindModel( model, modelId );
+
+	}
+
+	/**
+	 * @param {THREE.Object3D} model
+	 * @param {string} [modelId]
+	 */
+	_bindModel( model, modelId ) {
 
 		const vehicleModel = model.clone();
-
+		const id = modelId ?? model.userData?.modelId;
+		if ( id ) stampModelId( vehicleModel, id );
 		this.container.add( vehicleModel );
 
-		// Find body and wheel nodes
 		vehicleModel.traverse( ( child ) => {
 
 			const name = child.name.toLowerCase();
@@ -92,7 +136,9 @@ export class Vehicle {
 
 		} );
 
-		return this.container;
+		if ( this.bodyNode ) {
+			this.bodyNode.position.y = 0.3;
+		}
 
 	}
 
@@ -191,7 +237,9 @@ export class Vehicle {
 
 		if ( this.spherePos.y < - 10 ) {
 
-			if ( this.rigidBody ) {
+			const handled = this.outOfBoundsHandler?.( this ) === true;
+
+			if ( ! handled && this.rigidBody ) {
 
 				rigidBody.setPosition( this.physicsWorld, this.rigidBody, [ 3.5, 0.5, 5 ], false );
 				rigidBody.setLinearVelocity( this.physicsWorld, this.rigidBody, [ 0, 0, 0 ] );
@@ -199,13 +247,15 @@ export class Vehicle {
 
 			}
 
-			this.spherePos.set( 3.5, 0.5, 5 );
-			this.sphereVel.set( 0, 0, 0 );
-			this.linearSpeed = 0;
-			this.angularSpeed = 0;
-			this.acceleration = 0;
-			this.container.rotation.set( 0, 0, 0 );
-			this.container.quaternion.identity();
+			if ( ! handled ) {
+				this.spherePos.set( 3.5, 0.5, 5 );
+				this.sphereVel.set( 0, 0, 0 );
+				this.linearSpeed = 0;
+				this.angularSpeed = 0;
+				this.acceleration = 0;
+				this.container.rotation.set( 0, 0, 0 );
+				this.container.quaternion.identity();
+			}
 
 		}
 
