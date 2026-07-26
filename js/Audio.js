@@ -104,6 +104,22 @@ function setAudioParamVec3( px, py, pz, x, y, z, t ) {
 }
 
 /**
+ * Strip Three's built-in panner/listener linearRamp sync from updateMatrixWorld.
+ * GameAudio.syncSpatialTransforms owns Web Audio poses; otherwise renderer.render
+ * re-applies ramps after our snap and Chrome freezes sources at spawn.
+ * @param {THREE.Object3D} object3d
+ */
+export function disableThreeSpatialAutoSync( object3d ) {
+
+	object3d.updateMatrixWorld = function ( force ) {
+
+		THREE.Object3D.prototype.updateMatrixWorld.call( this, force );
+
+	};
+
+}
+
+/**
  * Force-sync a PositionalAudio panner from its world matrix (skips Three's ramp path).
  * @param {THREE.PositionalAudio | null | undefined} audio
  * @param {number} t
@@ -266,6 +282,7 @@ class VehicleAudioVoice {
 		tone.frequency.value = ENGINE_CUTOFF;
 
 		const audio = new THREE.PositionalAudio( bus.listener );
+		disableThreeSpatialAutoSync( audio );
 		audio.setRefDistance( this.engineRefDistance );
 		audio.panner.panningModel = 'equalpower';
 		audio.setFilter( tone );
@@ -519,6 +536,7 @@ export class GameAudio {
 	init( camera, playerTarget ) {
 
 		this.listener = new THREE.AudioListener();
+		disableThreeSpatialAutoSync( this.listener );
 		camera.add( this.listener );
 		this._applyMasterGain();
 
@@ -757,6 +775,7 @@ export class GameAudio {
 	makePositional( filters, target, distanceFilterList, refDistance = REF_DISTANCE ) {
 
 		const audio = new THREE.PositionalAudio( this.listener );
+		disableThreeSpatialAutoSync( audio );
 		audio.setRefDistance( refDistance );
 		audio.panner.panningModel = 'equalpower';
 		audio.setFilters( filters );
@@ -819,8 +838,8 @@ export class GameAudio {
 
 	/**
 	 * Force listener + source panners to the current world poses via setValueAtTime.
-	 * Call after camera / vehicle transforms update; before or instead of relying on
-	 * Three's linearRamp path during render.
+	 * Call after renderer.render — Three's built-in ramp sync is disabled on our
+	 * audio nodes, so this is the sole owner of Web Audio listener/panner poses.
 	 */
 	syncSpatialTransforms() {
 
