@@ -134,6 +134,7 @@ const NPC_TRUCKS = [
  *   forestLodFrac?: number,
  *   forestCullFrac?: number,
  *   forestPad?: number,
+ *   forestKeepFrac?: number,
  *   decoCastShadow?: boolean,
  * }} [options]
  * @returns {{ root: THREE.Group, forestLod: ForestLod | null }}
@@ -148,6 +149,10 @@ export function buildTrack( scene, models, customCells, options = {} ) {
 
 	const forestTrees = options.forestTrees === 'alt' ? 'alt' : 'classic';
 	const forestPad = Number.isFinite( options.forestPad ) ? Math.max( 0, options.forestPad | 0 ) : 3;
+	const forestKeepFrac = Number.isFinite( options.forestKeepFrac )
+		? Math.min( 1, Math.max( 0, Number( options.forestKeepFrac ) ) )
+		: 1;
+	const forestKeepThreshold = Math.round( forestKeepFrac * 100 );
 	const decoCastShadow = options.decoCastShadow !== false;
 	const forestTreesModel = forestTrees === 'alt'
 		? ( models[ 'decoration-forest-trees-alt' ] ?? models[ 'decoration-forest' ] )
@@ -258,7 +263,7 @@ export function buildTrack( scene, models, customCells, options = {} ) {
 
 					}
 
-				} else {
+				} else if ( forestKeepThreshold >= 100 || ( hash( gx, gz ) % 100 ) < forestKeepThreshold ) {
 
 					forestPositions.push( x, z, 0 );
 

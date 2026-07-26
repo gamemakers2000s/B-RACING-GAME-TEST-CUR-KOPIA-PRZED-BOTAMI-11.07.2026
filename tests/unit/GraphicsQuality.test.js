@@ -7,6 +7,7 @@ import {
 
 describe( 'GraphicsQuality', () => {
 	it( 'normalizes known ids and falls back to auto', () => {
+		expect( normalizeGraphicsQuality( 'superLow' ) ).toBe( 'superLow' );
 		expect( normalizeGraphicsQuality( 'low' ) ).toBe( 'low' );
 		expect( normalizeGraphicsQuality( 'medium' ) ).toBe( 'medium' );
 		expect( normalizeGraphicsQuality( 'high' ) ).toBe( 'high' );
@@ -16,6 +17,7 @@ describe( 'GraphicsQuality', () => {
 	} );
 
 	it( 'detects explicit URL quality overrides', () => {
+		expect( hasExplicitRuntimeQuality( 'superLow' ) ).toBe( true );
 		expect( hasExplicitRuntimeQuality( 'low' ) ).toBe( true );
 		expect( hasExplicitRuntimeQuality( 'test' ) ).toBe( true );
 		expect( hasExplicitRuntimeQuality( 'default' ) ).toBe( false );

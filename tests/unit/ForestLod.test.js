@@ -193,6 +193,23 @@ describe( 'buildTrack forest LOD integration', () => {
 		b.forestLod?.dispose();
 	} );
 
+	it( 'forestKeepFrac 0.5 keeps about half the cells of pad 2 full density', () => {
+		const sceneFull = new THREE.Scene();
+		const sceneHalf = new THREE.Scene();
+		const opts = { forestTrees: 'classic', forestLodFrac: 0.82, forestCullFrac: 1.0, forestPad: 2 };
+		const full = buildTrack( sceneFull, makeForestModels(), TRACK_CELLS, { ...opts, forestKeepFrac: 1 } );
+		const half = buildTrack( sceneHalf, makeForestModels(), TRACK_CELLS, { ...opts, forestKeepFrac: 0.5 } );
+		const fullCount = full.forestLod?.count ?? 0;
+		const halfCount = half.forestLod?.count ?? 0;
+		expect( fullCount ).toBeGreaterThan( 0 );
+		expect( halfCount ).toBeGreaterThan( 0 );
+		expect( halfCount ).toBeLessThan( fullCount );
+		expect( halfCount ).toBeGreaterThanOrEqual( Math.floor( fullCount * 0.35 ) );
+		expect( halfCount ).toBeLessThanOrEqual( Math.ceil( fullCount * 0.65 ) );
+		full.forestLod?.dispose();
+		half.forestLod?.dispose();
+	} );
+
 	it( 'skips shadow traverse override on forest LOD meshes', () => {
 		const scene = new THREE.Scene();
 		const { forestLod } = buildTrack( scene, makeForestModels(), null, {
