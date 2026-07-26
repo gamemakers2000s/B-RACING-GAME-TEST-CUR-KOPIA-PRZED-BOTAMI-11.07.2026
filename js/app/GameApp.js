@@ -2048,6 +2048,7 @@ export class GameApp {
 			if ( this.renderer && this.scene && this.camera ) {
 				this.renderer.info.reset();
 				this.renderer.render( this.scene, this.camera.camera );
+				this.audio?.syncSpatialTransforms();
 			}
 		} catch ( error ) {
 			this.errors.record( error );
@@ -2069,6 +2070,7 @@ export class GameApp {
 			if ( this.renderer && this.scene && this.camera ) {
 				this.renderer.info.reset();
 				this.renderer.render( this.scene, this.camera.camera );
+				this.audio?.syncSpatialTransforms();
 			}
 			return;
 		}
@@ -2079,6 +2081,7 @@ export class GameApp {
 		this._updateFrame( dt );
 		this.renderer.info.reset();
 		this.renderer.render( this.scene, this.camera.camera );
+		this.audio?.syncSpatialTransforms();
 		this.perfOverlay?.update( dt, this.renderer, this.scene );
 	};
 
@@ -2099,7 +2102,6 @@ export class GameApp {
 			}
 			if ( this.audio ) {
 				for ( const id of this.audio.voices.keys() ) this.audio.updateVoice( id, dt, 0, 0, 0 );
-				this.audio.syncSpatialTransforms();
 			}
 			return;
 		}
@@ -2128,7 +2130,6 @@ export class GameApp {
 			}
 			if ( this.audio ) {
 				for ( const id of this.audio.voices.keys() ) this.audio.updateVoice( id, dt, 0, 0, 0 );
-				this.audio.syncSpatialTransforms();
 			}
 			return;
 		}
@@ -2196,7 +2197,6 @@ export class GameApp {
 					vehicle.driftIntensity,
 				);
 			}
-			this.audio.syncSpatialTransforms();
 		}
 
 		const lapResult = this.lapTimer.update( dt, this.vehicle.spherePos, hasInput );
