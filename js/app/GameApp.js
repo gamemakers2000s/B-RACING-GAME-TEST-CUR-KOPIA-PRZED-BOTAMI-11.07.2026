@@ -247,7 +247,7 @@ export class GameApp {
 		this._minimapForward = new THREE.Vector3();
 		/** Reused vehicle snapshots for minimap updates (avoids per-frame `.map` alloc). */
 		this._minimapVehicleBuffer = [];
-		/** Accumulator for throttling minimap DOM/SVG updates (~15 Hz). */
+		/** Accumulator for throttling minimap DOM/SVG updates (15/30/60 Hz by quality). */
 		this._minimapUpdateAccum = 0;
 		this._camLead = new THREE.Vector3();
 		this._debugBridge = null;
@@ -1012,8 +1012,9 @@ export class GameApp {
 	}
 
 	/**
-	 * Push vehicle markers to the minimap. On low quality, throttled to ~30 Hz;
-	 * otherwise ~60 Hz. Pass `force` for immediate sync (init / race start).
+	 * Push vehicle markers to the minimap.
+	 * Super Low ~15 Hz, Low ~30 Hz, otherwise ~60 Hz.
+	 * Pass `force` for immediate sync (init / race start).
 	 *
 	 * @param {number} [dt]
 	 * @param {boolean} [force]
@@ -1021,7 +1022,10 @@ export class GameApp {
 	_updateMinimap( dt = 0, force = false ) {
 		if ( ! this.minimap || ! this.vehicleRegistry ) return;
 		if ( ! force ) {
-			const interval = this.quality?.level === 'low' ? 1 / 30 : 1 / 60;
+			const level = this.quality?.level;
+			const interval = level === 'superLow' ? 1 / 15
+				: level === 'low' ? 1 / 30
+					: 1 / 60;
 			this._minimapUpdateAccum += Number.isFinite( dt ) ? Math.max( 0, dt ) : 0;
 			if ( this._minimapUpdateAccum < interval ) return;
 			this._minimapUpdateAccum = 0;
@@ -1657,6 +1661,7 @@ export class GameApp {
 			forestLodFrac: this.quality.forestLodFrac,
 			forestCullFrac: this.quality.forestCullFrac,
 			forestPad: this.quality.forestPad,
+			forestKeepFrac: this.quality.forestKeepFrac ?? 1,
 			decoCastShadow: this.quality.decoCastShadow,
 		} );
 		this._forestLod = forestLod;
@@ -1686,7 +1691,9 @@ export class GameApp {
 		if ( this.runtime.test ) {
 			next = getQualityProfile( 'test' );
 		} else if ( hasExplicitRuntimeQuality( this.runtime.quality ) ) {
-			next = getQualityProfile( /** @type {'low' | 'medium' | 'high' | 'test'} */ ( this.runtime.quality ) );
+			next = getQualityProfile(
+				/** @type {'superLow' | 'low' | 'medium' | 'high' | 'test'} */ ( this.runtime.quality ),
+			);
 		} else {
 			const pref = preference ?? this.preferences?.getGraphicsQuality() ?? 'auto';
 			next = resolveQualityProfile( { quality: pref } );
@@ -1699,7 +1706,11 @@ export class GameApp {
 		const prev = this.quality;
 		const trackLayoutChanged = Boolean(
 			prev
-			&& ( prev.forestPad !== next.forestPad || prev.decoCastShadow !== next.decoCastShadow ),
+			&& (
+				prev.forestPad !== next.forestPad
+				|| prev.forestKeepFrac !== next.forestKeepFrac
+				|| prev.decoCastShadow !== next.decoCastShadow
+			),
 		);
 		if (
 			prev
@@ -1711,6 +1722,7 @@ export class GameApp {
 			&& prev.forestCullFrac === next.forestCullFrac
 			&& prev.shadowsEnabled === next.shadowsEnabled
 			&& prev.forestPad === next.forestPad
+			&& prev.forestKeepFrac === next.forestKeepFrac
 			&& prev.decoCastShadow === next.decoCastShadow
 		) {
 			return;

@@ -1,4 +1,4 @@
-/** @typedef {'low' | 'medium' | 'high' | 'test' | 'auto'} QualityLevel */
+/** @typedef {'superLow' | 'low' | 'medium' | 'high' | 'test' | 'auto'} QualityLevel */
 
 /**
  * @typedef {{
@@ -10,6 +10,7 @@
  *   antialias: boolean,
  *   decoCastShadow: boolean,
  *   forestPad: number,
+ *   forestKeepFrac: number,
  *   lightProbeStep: number,
  *   particlePoolSize: number,
  *   maxDriftSegments: number,
@@ -20,6 +21,23 @@
  */
 
 const PROFILES = {
+	superLow: {
+		level: 'superLow',
+		maxDpr: 1.5,
+		shadowMapSize: 2048,
+		shadowsEnabled: true,
+		bloomEnabled: false,
+		antialias: false,
+		decoCastShadow: false,
+		forestPad: 2,
+		forestKeepFrac: 0.5,
+		lightProbeStep: 6,
+		particlePoolSize: 640,
+		maxDriftSegments: 1024,
+		forestLodFrac: 0.72,
+		forestCullFrac: 0.95,
+		autoQuality: false,
+	},
 	low: {
 		level: 'low',
 		maxDpr: 1.5,
@@ -29,6 +47,7 @@ const PROFILES = {
 		antialias: false,
 		decoCastShadow: false,
 		forestPad: 2,
+		forestKeepFrac: 1,
 		lightProbeStep: 6,
 		particlePoolSize: 640,
 		maxDriftSegments: 1024,
@@ -45,6 +64,7 @@ const PROFILES = {
 		antialias: true,
 		decoCastShadow: true,
 		forestPad: 3,
+		forestKeepFrac: 1,
 		lightProbeStep: 4,
 		particlePoolSize: 1280,
 		maxDriftSegments: 4096,
@@ -61,6 +81,7 @@ const PROFILES = {
 		antialias: true,
 		decoCastShadow: true,
 		forestPad: 3,
+		forestKeepFrac: 1,
 		lightProbeStep: 4,
 		particlePoolSize: 1280,
 		maxDriftSegments: 4096,
@@ -77,6 +98,7 @@ const PROFILES = {
 		antialias: false,
 		decoCastShadow: false,
 		forestPad: 2,
+		forestKeepFrac: 1,
 		lightProbeStep: 6,
 		particlePoolSize: 640,
 		maxDriftSegments: 1024,
@@ -96,7 +118,13 @@ export function resolveQualityLevel( runtime, devicePixelRatio = globalThis.devi
 	if ( runtime.test ) return 'test';
 
 	const requested = runtime.quality;
-	if ( requested === 'low' || requested === 'medium' || requested === 'high' || requested === 'test' ) {
+	if (
+		requested === 'superLow'
+		|| requested === 'low'
+		|| requested === 'medium'
+		|| requested === 'high'
+		|| requested === 'test'
+	) {
 		return requested;
 	}
 

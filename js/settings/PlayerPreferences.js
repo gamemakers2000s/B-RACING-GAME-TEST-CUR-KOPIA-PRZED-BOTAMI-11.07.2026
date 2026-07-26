@@ -370,6 +370,11 @@ export class PlayerPreferences {
 		try {
 			this._storage?.setItem( this._graphicsQualityKey, next );
 		} catch { /* keep in memory */ }
+		if ( next === 'superLow' ) {
+			this.setTireMarksEnabled( false );
+			this.setSmokeVfxEnabled( false );
+			this.setReduceResolution( true );
+		}
 		this._notifySettings();
 		return next;
 	}

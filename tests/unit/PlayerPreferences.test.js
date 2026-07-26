@@ -288,6 +288,7 @@ describe( 'PlayerPreferences', () => {
 
 	it.each( [
 		[ null, 'auto' ],
+		[ 'superLow', 'superLow' ],
 		[ 'low', 'low' ],
 		[ 'high', 'high' ],
 		[ 'not-a-quality', 'auto' ],
@@ -312,6 +313,22 @@ describe( 'PlayerPreferences', () => {
 		preferences.setGraphicsQuality( 'low' );
 		expect( storage.setItem ).toHaveBeenCalledTimes( 1 );
 		expect( listener ).not.toHaveBeenCalled();
+	} );
+
+	it( 'selecting superLow disables tire marks, smoke, and enables lower resolution', () => {
+		const storage = createMapStorage();
+		const preferences = createPreferences( storage );
+		expect( preferences.getTireMarksEnabled() ).toBe( true );
+		expect( preferences.getSmokeVfxEnabled() ).toBe( true );
+		expect( preferences.getReduceResolution() ).toBe( false );
+
+		expect( preferences.setGraphicsQuality( 'superLow' ) ).toBe( 'superLow' );
+		expect( preferences.getTireMarksEnabled() ).toBe( false );
+		expect( preferences.getSmokeVfxEnabled() ).toBe( false );
+		expect( preferences.getReduceResolution() ).toBe( true );
+		expect( storage.setItem ).toHaveBeenCalledWith( TIRE_MARKS_KEY, '0' );
+		expect( storage.setItem ).toHaveBeenCalledWith( SMOKE_VFX_KEY, '0' );
+		expect( storage.setItem ).toHaveBeenCalledWith( REDUCE_RESOLUTION_KEY, '1' );
 	} );
 
 	it( 'persists audio mix prefs and notifies settings subscribers', () => {
