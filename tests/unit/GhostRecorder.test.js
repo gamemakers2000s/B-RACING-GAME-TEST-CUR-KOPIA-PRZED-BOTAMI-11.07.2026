@@ -235,12 +235,14 @@ describe( 'GhostPlayer sampling', () => {
 		expect( mid.qw ).toBeCloseTo( Math.SQRT1_2, 5 );
 	} );
 
-	it( 'computes practice reset time 0.8s before finish', () => {
-		expect( practiceResetTime( 10 ) ).toBe( 9.2 );
-		expect( practiceResetTime( 1 ) ).toBeCloseTo( 0.2 );
-		expect( practiceResetTime( 0.8 ) ).toBeNull();
-		expect( practiceResetTime( 0.7 ) ).toBeNull();
+	it( 'computes practice reset time with default 1s lead', () => {
+		expect( practiceResetTime( 10 ) ).toBe( 9 );
+		expect( practiceResetTime( 1.5 ) ).toBeCloseTo( 0.5 );
+		expect( practiceResetTime( 1 ) ).toBeNull();
+		expect( practiceResetTime( 0.9 ) ).toBeNull();
 		expect( practiceResetTime( NaN ) ).toBeNull();
+		expect( practiceResetTime( 10, 0.5 ) ).toBe( 9.5 );
+		expect( practiceResetTime( 10, 0.7 ) ).toBeCloseTo( 9.3 );
 	} );
 
 	it( 'estimates local velocity and yaw rate around a practice reset pose', () => {

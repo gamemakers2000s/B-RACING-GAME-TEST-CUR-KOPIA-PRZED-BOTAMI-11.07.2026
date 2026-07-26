@@ -15,7 +15,7 @@ Use `npm run check` in the normal edit loop, then run the smallest relevant test
 
 1. `npm run validate:base` — typecheck, lint, unit tests, production-source CDN scan, and **one** standalone build
 2. `npm run test:determinism:reuse` — fixed-step replay, pause, restart, storage isolation, and production preview (reuses build from step 1)
-3. `npm run test:e2e:prod:reuse` — Playwright E2E on preview (reuses build from step 1; currently **33** tests in 11 files — confirm with `npx playwright test --list`)
+3. `npm run test:e2e:prod:reuse` — Playwright E2E on preview (reuses build from step 1; currently **49** tests in 18 files — confirm with `npx playwright test --list`)
 4. `npm run check:size` — build size vs `config/build-budgets.json`
 
 ### Public vs internal commands
@@ -45,6 +45,18 @@ npm run validate:base
 | `npm run lint` | ESLint recommended + unused vars |
 | `npm run test:unit` | Repository baseline + core unit tests |
 | `npm run test:unit:watch` | Vitest watch mode |
+| `npm run test:bot:unit` | Bot/navigation/controller unit subset |
+| `npm run test:bot:integration` | Shared snapshot → decision → vehicle-input pipeline |
+| `npm run test:bot:e2e` | Full bot Playwright subset |
+| `npm run test:bot:determinism` | Same-seed reload + debug hash equivalence |
+| `npm run test:bot:recovery` | Physical wrong-way recovery without reset |
+| `npm run test:bot:multi` | Five-bot race, tactics, stable IDs and laps |
+| `npm run test:bot:custom-tracks` | Ten fixtures + editor-format E2E lap |
+| `npm run test:bot:perf` | Five-bot CPU benchmark + JSON report |
+| `npm run test:bot:race-benchmark -- --label before` | Record the fixed 60 Hz overtaking baseline (`control`) |
+| `npm run test:bot:race-benchmark -- --label after` | Record current races and generate the before/after comparison |
+| `npm run test:bot:race-benchmark -- --label experiment --experiment <id> --seeds … --laps …` | Screen or full-benchmark a racecraft experiment preset |
+| `npm run test:bot:race-compare` | Rebuild comparison files without rerunning races |
 | `npm run test:determinism` | Determinism scenario + fresh production preview build |
 | `npm run test:determinism:reuse` | Determinism scenario reusing existing `dist/standalone/` |
 | `npm run test:smoke` | Playwright smoke spec (`tests/e2e/smoke.spec.js`) |
@@ -62,18 +74,52 @@ npm run validate:base
 | `npm run check` | typecheck + lint + test:unit |
 | `npm run validate` | Full gate (see above) |
 | `npm run validate:base` | check + check:no-cdn + build |
+| `npm run validate:bots` | Bot check + integration + E2E + benchmark + standalone build |
 
-## Feature specs (index)
+The observational race benchmark runs five inactive-player bots for three laps
+on Medium, Hard, and Expert with seeds `100` and `12345`. It independently
+confirms pair-order changes after 2.75 m for 20 ticks and writes ignored local
+artifacts to `_benchmark/overtaking/` (`before.json`, `after.json`, and the JSON
+and Markdown comparisons). Each report includes a SHA-256 fingerprint of the AI
+behavior files.
 
-| Spec / unit | Covers |
-|-------------|--------|
-| `tests/e2e/ghost.spec.js` | Best-lap ghost load / lap-sync / restart |
-| `tests/e2e/speedometer.spec.js` | Units, persistence, layout vs editor link |
-| `tests/unit/GhostRecorder.test.js` | Encode/decode, PB-only persist |
-| `tests/unit/TrackMedals.test.js` | Thresholds, unlock list order |
-| `tests/unit/MedalToast.test.js` | Toast render / queue start |
+Test-only racecraft experiment presets (`control`, `recovery-maneuver`,
+`recovery-detector`, `recovery-combined`, `contact-geometry-only`,
+`flow-timeout-only`, `flow-switch-only`, `flow-hold-only`,
+`traffic-styles-only`, `contact-candidate-a`; plus deprecated bots.3 aliases)
+are selected with
+`--experiment <id>` (or `?test=1&botExperiment=<id>` in the browser). CLI shape:
 
-Full feature contracts: `docs/FEATURES.md`.
+```bash
+node scripts/benchmark-bot-racing.mjs --label <name> --experiment <id> [--seeds 100,12345] [--laps 2|3] [--screening]
+```
+
+When `experiment != control`, or when `--experiments-dir` is used, reports use
+format `5` and write under `_benchmark/overtaking/experiments/<preset>-<timestamp>.json`.
+Use `--player-active --family stationary-player-race` for parked-player baselines
+(separate from the inactive-player overtaking family).
+`control` with `--label before|after` still writes `before.json` / `after.json`
+for compatibility. See `docs/bots/RACECRAFT-EXPERIMENTS.md`.
+
+`npm run validate:bots` remains the focused bot gate (check + integration + E2E +
+perf + standalone build).
+
+## Feature specs
+
+Feature → test map (canonical): `docs/FEATURES.md` § Spec map.
+
+E2E suite files under `tests/e2e/`: `smoke`, `ghost`, `editor`,
+`speedometer`, `physics`, `lifecycle`, `keyboard-input`, `touch-input`,
+`production`, `initial-payload`, `external-requests`, plus seven specs under
+`tests/e2e/bots/`.
+
+Bot coverage includes one/three laps, Expert's clean flying lap `≤10 s`,
+same-seed hashes, wrong-way physical recovery with zero reset, five-bot
+tactics/laps, editor-format navigation, settings persistence/URL authority, and
+the `opponents=0` regression path. Custom-track coverage also includes shared
+fail-closed validation and a deterministic point-to-point fixture: open
+sampling, finish braking, spawn positions behind the start, non-wrapping
+progress, and finish-order standings.
 
 ## Browser checks (manual)
 

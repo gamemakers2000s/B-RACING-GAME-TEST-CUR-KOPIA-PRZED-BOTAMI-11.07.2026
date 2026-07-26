@@ -116,12 +116,29 @@ export class SmokeTrails {
 
 	}
 
-	update( dt, vehicle ) {
+	/**
+	 * Age the pool and emit from one or more vehicles that are drifting.
+	 * @param {number} dt
+	 * @param {{
+	 *   driftIntensity: number,
+	 *   container: THREE.Object3D,
+	 *   wheelBL?: THREE.Object3D | null,
+	 *   wheelBR?: THREE.Object3D | null,
+	 * } | Array<{
+	 *   driftIntensity: number,
+	 *   container: THREE.Object3D,
+	 *   wheelBL?: THREE.Object3D | null,
+	 *   wheelBR?: THREE.Object3D | null,
+	 * }>} vehicles
+	 */
+	update( dt, vehicles ) {
 
-		const shouldEmit = vehicle.driftIntensity > 0.7;
-		let aliveCount = 0;
+		const list = Array.isArray( vehicles ) ? vehicles : [ vehicles ];
+		let emitted = false;
 
-		if ( shouldEmit ) {
+		for ( const vehicle of list ) {
+
+			if ( ! vehicle || vehicle.driftIntensity <= 0.7 ) continue;
 
 			const roadY = vehicle.container.position.y + 0.05;
 			const bl = vehicle.wheelBL ? vehicle.wheelBL.getWorldPosition( _blPos ) : null;
@@ -134,8 +151,11 @@ export class SmokeTrails {
 
 			}
 
+			emitted = true;
+
 		}
 
+		let aliveCount = 0;
 		const damping = 1 - dt;
 
 		for ( let i = 0; i < this.poolSize; i ++ ) {
@@ -169,7 +189,7 @@ export class SmokeTrails {
 
 		}
 
-		if ( shouldEmit || aliveCount > 0 ) {
+		if ( emitted || aliveCount > 0 ) {
 
 			this.posAttr.needsUpdate = true;
 			this.opacityAttr.needsUpdate = true;

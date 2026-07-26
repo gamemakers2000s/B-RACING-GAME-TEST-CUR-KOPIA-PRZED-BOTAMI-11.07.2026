@@ -1,7 +1,6 @@
 import { mkdir, writeFile, readFile } from 'node:fs/promises';
 import { resolve, basename } from 'node:path';
-
-const ID_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/i;
+import { validateTrackMap } from '../js/maps/TrackValidator.js';
 
 /**
  * Dev-only middleware: POST /__save-map with TrackMap JSON → public/maps/{id}.json
@@ -24,24 +23,26 @@ export function mapSavePlugin( rootDir ) {
 					const chunks = [];
 					for await ( const chunk of req ) chunks.push( chunk );
 					const body = JSON.parse( Buffer.concat( chunks ).toString( 'utf8' ) );
-					if ( ! body || typeof body.id !== 'string' || ! ID_RE.test( body.id ) ) {
-						res.statusCode = 400;
-						res.end( 'Invalid track id' );
+					const validation = validateTrackMap( body );
+					if ( ! validation.valid || ! validation.map ) {
+						res.statusCode = 422;
+						res.setHeader( 'Content-Type', 'application/json' );
+						res.end( JSON.stringify( {
+							ok: false,
+							diagnostics: validation.errors,
+						} ) );
 						return;
 					}
-					if ( typeof body.name !== 'string' || ! Array.isArray( body.cells ) ) {
-						res.statusCode = 400;
-						res.end( 'Invalid track payload' );
-						return;
-					}
+					const map = validation.map;
 
 					await mkdir( mapsDir, { recursive: true } );
-					const filePath = resolve( mapsDir, `${ body.id }.json` );
+					const filePath = resolve( mapsDir, `${ map.id }.json` );
 					const payload = {
-						id: body.id,
-						name: body.name,
-						cells: body.cells,
-						checkpoints: Array.isArray( body.checkpoints ) ? body.checkpoints : [],
+						id: map.id,
+						name: map.name,
+						layout: map.layout,
+						cells: map.cells,
+						checkpoints: map.checkpoints,
 					};
 					await writeFile( filePath, `${ JSON.stringify( payload, null, '\t' ) }\n`, 'utf8' );
 
@@ -53,8 +54,8 @@ export function mapSavePlugin( rootDir ) {
 						if ( ! Array.isArray( index ) ) index = [];
 					} catch { /* empty */ }
 
-					const existing = index.findIndex( ( e ) => e && e.id === body.id );
-					const entry = { id: body.id, name: body.name };
+					const existing = index.findIndex( ( e ) => e && e.id === map.id );
+					const entry = { id: map.id, name: map.name };
 					if ( existing >= 0 ) index[ existing ] = entry;
 					else index.push( entry );
 					await writeFile( indexPath, `${ JSON.stringify( index, null, '\t' ) }\n`, 'utf8' );

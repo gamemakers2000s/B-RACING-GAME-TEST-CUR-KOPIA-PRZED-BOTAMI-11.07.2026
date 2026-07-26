@@ -25,6 +25,24 @@ export const DEFAULT_TARGETS = Object.freeze( {
 /** @type {Readonly<Record<string, TrackTargets>>} */
 const TRACK_TARGETS = Object.freeze( {
 	default: DEFAULT_TARGETS,
+	default1: Object.freeze( {
+		author: 13.6,
+		gold: 16,
+		silver: 17.6,
+		bronze: 19.2,
+	} ),
+	default2: Object.freeze( {
+		author: 16.5,
+		gold: 19.5,
+		silver: 21.5,
+		bronze: 23.5,
+	} ),
+	'sprint-straight': Object.freeze( {
+		author: 4.6,
+		gold: 5.5,
+		silver: 6,
+		bronze: 6.5,
+	} ),
 } );
 
 /**

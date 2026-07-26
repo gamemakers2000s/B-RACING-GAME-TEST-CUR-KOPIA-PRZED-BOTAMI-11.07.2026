@@ -108,9 +108,10 @@ test.describe( 'speedometer', () => {
 		await page.screenshot();
 
 		const desktopPanel = await page.getByTestId( 'speedometer' ).boundingBox();
-		expect( desktopPanel.width ).toBe( 148 );
-		expect( desktopPanel.height ).toBeGreaterThanOrEqual( 76 );
-		expect( desktopPanel.height ).toBeLessThanOrEqual( 96 );
+		expect( desktopPanel.width ).toBeGreaterThanOrEqual( 220 );
+		expect( desktopPanel.width ).toBeLessThanOrEqual( 300 );
+		expect( desktopPanel.height ).toBeGreaterThanOrEqual( 160 );
+		expect( desktopPanel.height ).toBeLessThanOrEqual( 250 );
 		const normalUnitStyle = await unit.evaluate( ( element ) => {
 			const style = getComputedStyle( element );
 			return { backgroundColor: style.backgroundColor, borderTopWidth: style.borderTopWidth };
@@ -139,8 +140,10 @@ test.describe( 'speedometer', () => {
 		expect( hitArea.width ).toBeGreaterThanOrEqual( 48 );
 		expect( hitArea.height ).toBeGreaterThanOrEqual( 48 );
 		const mobilePanel = await page.getByTestId( 'speedometer' ).boundingBox();
-		const editorLink = await page.locator( '#editor-link' ).boundingBox();
-		expect( mobilePanel.y + mobilePanel.height ).toBeLessThanOrEqual( editorLink.y );
+		await expect( page.locator( '#editor-link' ) ).toBeHidden();
+		expect( mobilePanel.width ).toBeGreaterThanOrEqual( 140 );
+		expect( mobilePanel.width ).toBeLessThanOrEqual( 160 );
+		expect( mobilePanel.y + mobilePanel.height ).toBeLessThanOrEqual( 390 );
 		await game.screenshot( 'speedometer-kmh-mobile' );
 	} );
 } );

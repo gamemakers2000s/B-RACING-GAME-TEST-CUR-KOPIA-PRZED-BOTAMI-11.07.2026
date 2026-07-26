@@ -64,12 +64,12 @@ test.describe( 'lifecycle', () => {
 		const game = new GamePage( page );
 		await game.open();
 
-		const beforeCount = await page.locator( 'canvas' ).count();
+		const beforeCount = await page.locator( 'body > canvas' ).count();
 		expect( beforeCount ).toBe( 1 );
 
 		await game.rebootGame();
 
-		const afterCount = await page.locator( 'canvas' ).count();
+		const afterCount = await page.locator( 'body > canvas' ).count();
 		expect( afterCount ).toBe( 1 );
 
 		await game.step( 5 );

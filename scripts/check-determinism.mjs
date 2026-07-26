@@ -40,7 +40,7 @@ function startDevServer() {
 			cwd: projectRoot,
 			shell: false,
 			stdio: 'ignore',
-			env: { ...process.env, FORCE_COLOR: '0' },
+			env: { ...process.env, FORCE_COLOR: '0', VITE_HTTPS: '0' },
 		}
 	);
 }
@@ -60,7 +60,7 @@ function startPreviewServer() {
 			cwd: projectRoot,
 			shell: false,
 			stdio: 'ignore',
-			env: { ...process.env, FORCE_COLOR: '0' },
+			env: { ...process.env, FORCE_COLOR: '0', VITE_HTTPS: '0' },
 		}
 	);
 }

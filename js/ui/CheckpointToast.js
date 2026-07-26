@@ -1,4 +1,18 @@
 /**
+ * Δ at a checkpoint vs a cumulative reference array (PB or race-best).
+ * @param {number} cumulative
+ * @param {number[] | null | undefined} reference
+ * @param {number} index
+ * @returns {number | null}
+ */
+export function checkpointDelta( cumulative, reference, index ) {
+	if ( ! Number.isFinite( cumulative ) || ! Array.isArray( reference ) ) return null;
+	const refCum = reference[ index ];
+	if ( ! Number.isFinite( refCum ) ) return null;
+	return cumulative - refCum;
+}
+
+/**
  * Format a signed delta for split HUD (+0.12 / -0.18).
  * @param {number | null | undefined} delta
  * @returns {string}
@@ -77,7 +91,7 @@ export function showSplitToast( info ) {
 	let html =
 		`<div class="checkpoint-toast__title">${ title }</div>` +
 		`<div class="checkpoint-toast__sector">${ info.time.toFixed( 3 ) }s</div>`;
-	// Lap finish: time only. Checkpoint: single Δ vs PB (ghost is the PB recording).
+	// Lap finish: time only. Checkpoint: Δ vs PB (solo) or race-best splits (race).
 	if ( kind !== 'lap' ) {
 		const bestTone = deltaTone( info.deltaBest );
 		html +=

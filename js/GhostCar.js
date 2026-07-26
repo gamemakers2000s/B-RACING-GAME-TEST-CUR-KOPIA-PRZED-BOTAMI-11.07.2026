@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { stampModelId } from './debug/ModelGeometryStats.js';
 
 const GHOST_OPACITY = 0.55;
 const GHOST_TINT = 0x22d3ee;
@@ -11,8 +12,9 @@ export class GhostCar {
 	/**
 	 * @param {THREE.Scene} scene
 	 * @param {THREE.Object3D} sourceModel
+	 * @param {string} [modelId]
 	 */
-	constructor( scene, sourceModel ) {
+	constructor( scene, sourceModel, modelId ) {
 		this.scene = scene;
 		this.root = new THREE.Group();
 		this.root.name = 'ghost-car';
@@ -21,6 +23,8 @@ export class GhostCar {
 		this.bodyNode = null;
 
 		const model = sourceModel.clone( true );
+		const id = modelId ?? sourceModel.userData?.modelId;
+		if ( id ) stampModelId( model, id );
 		this.root.add( model );
 		this._findBody( model );
 		this._ghostifyMaterials( model );

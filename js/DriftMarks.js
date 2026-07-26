@@ -15,6 +15,9 @@ const INV_INTENSITY_RANGE = 1 / ( INTENSITY_MAX - INTENSITY_MIN );
 const STORAGE_VERSION = 1;
 const QUANTIZE = 1000;
 
+/** Player vehicle id — only this pair is persisted to localStorage. */
+const PLAYER_MARKS_ID = 0;
+
 const _wheelWorld = new THREE.Vector3();
 const _dir = new THREE.Vector3();
 const _side = new THREE.Vector3();
@@ -29,6 +32,7 @@ class DriftTrail {
 
 	constructor( scene, material, maxSegments = MAX_SEGMENTS ) {
 
+		this.scene = scene;
 		this.maxSegments = maxSegments;
 		const positions = new Float32Array( maxSegments * FLOATS_PER_SEGMENT );
 		const colors = new Float32Array( maxSegments * COLOR_FLOATS_PER_SEGMENT );
@@ -79,6 +83,14 @@ class DriftTrail {
 		this.active = false;
 		this.dirty = false;
 		this.prev.set( 0, 0, 0 );
+
+	}
+
+	dispose() {
+
+		this.clear();
+		this.scene.remove( this.mesh );
+		this.geometry.dispose();
 
 	}
 
@@ -247,19 +259,25 @@ class DriftTrail {
 
 }
 
+/**
+ * @typedef {{ left: DriftTrail, right: DriftTrail }} DriftTrailPair
+ */
+
 export class DriftMarks {
 
 	/**
 	 * @param {THREE.Scene} scene
 	 * @param {string | null} trackId
-	 * @param {{ storagePrefix?: string, maxDriftSegments?: number }} [options]
+	 * @param {{ storagePrefix?: string, maxDriftSegments?: number, persistent?: boolean }} [options]
 	 */
 	constructor( scene, trackId, options = {} ) {
 
 		const storagePrefix = options.storagePrefix ?? 'racing.driftMarks.';
-		const maxSegments = options.maxDriftSegments ?? MAX_SEGMENTS;
+		this._maxPlayerSegments = options.maxDriftSegments ?? MAX_SEGMENTS;
+		this._maxBotSegments = Math.max( 256, this._maxPlayerSegments >> 2 );
+		this._scene = scene;
 
-		const material = new THREE.MeshBasicMaterial( {
+		this._material = new THREE.MeshBasicMaterial( {
 			color: 0x111111,
 			transparent: true,
 			opacity: 0.5,
@@ -271,21 +289,85 @@ export class DriftMarks {
 			polygonOffsetUnits: - 4,
 		} );
 
-		this.trails = [
-			new DriftTrail( scene, material, maxSegments ),
-			new DriftTrail( scene, material, maxSegments ),
-		];
+		/** @type {Map<number|string, DriftTrailPair>} */
+		this.pairs = new Map();
+		this.ensurePair( PLAYER_MARKS_ID );
 
 		this.storageKey = storagePrefix + ( trackId || 'default' );
-		this._load();
+		this.persistent = options.persistent !== false;
+		if ( this.persistent ) {
+			this._load();
+			window.addEventListener( 'pagehide', () => this._save() );
+		}
 
-		window.addEventListener( 'pagehide', () => this._save() );
+	}
+
+	/**
+	 * @param {number|string} vehicleId
+	 * @returns {DriftTrailPair}
+	 */
+	ensurePair( vehicleId ) {
+
+		let pair = this.pairs.get( vehicleId );
+		if ( pair ) return pair;
+
+		const maxSegments = vehicleId === PLAYER_MARKS_ID
+			? this._maxPlayerSegments
+			: this._maxBotSegments;
+		pair = {
+			left: new DriftTrail( this._scene, this._material, maxSegments ),
+			right: new DriftTrail( this._scene, this._material, maxSegments ),
+		};
+		this.pairs.set( vehicleId, pair );
+		return pair;
+
+	}
+
+	/**
+	 * @param {number|string} vehicleId
+	 */
+	removePair( vehicleId ) {
+
+		if ( vehicleId === PLAYER_MARKS_ID ) return;
+		const pair = this.pairs.get( vehicleId );
+		if ( ! pair ) return;
+		pair.left.dispose();
+		pair.right.dispose();
+		this.pairs.delete( vehicleId );
+
+	}
+
+	/**
+	 * Keep trail pairs in sync with the active vehicle roster.
+	 * @param {Iterable<number|string>} vehicleIds
+	 */
+	syncVehicles( vehicleIds ) {
+
+		const next = new Set( vehicleIds );
+		next.add( PLAYER_MARKS_ID );
+
+		for ( const id of [ ...this.pairs.keys() ] ) {
+
+			if ( ! next.has( id ) ) this.removePair( id );
+
+		}
+
+		for ( const id of next ) {
+
+			this.ensurePair( id );
+
+		}
 
 	}
 
 	clear() {
 
-		for ( const trail of this.trails ) trail.clear();
+		for ( const pair of this.pairs.values() ) {
+
+			pair.left.clear();
+			pair.right.clear();
+
+		}
 
 		try {
 
@@ -295,22 +377,41 @@ export class DriftMarks {
 
 	}
 
+	/**
+	 * @param {number} _dt
+	 * @param {{
+	 *   driftIntensity: number,
+	 *   linearSpeed: number,
+	 *   container: THREE.Object3D,
+	 *   wheelBL?: THREE.Object3D | null,
+	 *   wheelBR?: THREE.Object3D | null,
+	 * }} vehicle
+	 * @param {number|string} [vehicleId]
+	 */
+	update( _dt, vehicle, vehicleId = PLAYER_MARKS_ID ) {
 
-	update( dt, vehicle ) {
-
+		const pair = this.ensurePair( vehicleId );
 		const emit = vehicle.driftIntensity > 0.5 && Math.abs( vehicle.linearSpeed ) > 0.15;
 
-		if ( ! emit && ! this.trails[ 0 ].active && ! this.trails[ 1 ].active ) return;
+		if ( ! emit && ! pair.left.active && ! pair.right.active ) return;
 
 		const groundY = vehicle.container.position.y + Y_OFFSET;
 		const intensity = vehicle.driftIntensity;
 
-		this.trails[ 0 ].track( vehicle.wheelBL, groundY, intensity, emit );
-		this.trails[ 1 ].track( vehicle.wheelBR, groundY, intensity, emit );
+		pair.left.track( vehicle.wheelBL, groundY, intensity, emit );
+		pair.right.track( vehicle.wheelBR, groundY, intensity, emit );
+
+	}
+
+	_playerPair() {
+
+		return this.ensurePair( PLAYER_MARKS_ID );
 
 	}
 
 	_load() {
+
+		if ( ! this.persistent ) return;
 
 		try {
 
@@ -319,10 +420,12 @@ export class DriftMarks {
 			const data = JSON.parse( raw );
 			if ( ! data || data.v !== STORAGE_VERSION || ! Array.isArray( data.t ) ) return;
 
-			for ( let i = 0; i < this.trails.length; i ++ ) {
+			const pair = this._playerPair();
+			const trails = [ pair.left, pair.right ];
+			for ( let i = 0; i < trails.length; i ++ ) {
 
 				const strokes = data.t[ i ];
-				if ( Array.isArray( strokes ) ) this.trails[ i ].load( strokes );
+				if ( Array.isArray( strokes ) ) trails[ i ].load( strokes );
 
 			}
 
@@ -332,11 +435,15 @@ export class DriftMarks {
 
 	_save() {
 
-		if ( ! this.trails.some( ( trail ) => trail.dirty ) ) return;
+		if ( ! this.persistent ) return;
+
+		const pair = this.pairs.get( PLAYER_MARKS_ID );
+		if ( ! pair ) return;
+		if ( ! pair.left.dirty && ! pair.right.dirty ) return;
 
 		try {
 
-			const t = this.trails.map( ( trail ) => trail.serialize() );
+			const t = [ pair.left.serialize(), pair.right.serialize() ];
 
 			if ( t.every( ( s ) => s.length === 0 ) ) {
 
@@ -348,7 +455,8 @@ export class DriftMarks {
 
 			}
 
-			for ( const trail of this.trails ) trail.dirty = false;
+			pair.left.dirty = false;
+			pair.right.dirty = false;
 
 		} catch { /* ignore corrupt drift-mark storage */ }
 

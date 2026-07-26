@@ -6,8 +6,15 @@
  *   maxDpr: number,
  *   shadowMapSize: number,
  *   shadowsEnabled: boolean,
+ *   bloomEnabled: boolean,
+ *   antialias: boolean,
+ *   decoCastShadow: boolean,
+ *   forestPad: number,
+ *   lightProbeStep: number,
  *   particlePoolSize: number,
  *   maxDriftSegments: number,
+ *   forestLodFrac: number,
+ *   forestCullFrac: number,
  *   autoQuality: boolean,
  * }} QualityProfile
  */
@@ -15,11 +22,18 @@
 const PROFILES = {
 	low: {
 		level: 'low',
-		maxDpr: 1,
+		maxDpr: 1.5,
 		shadowMapSize: 2048,
 		shadowsEnabled: true,
+		bloomEnabled: false,
+		antialias: false,
+		decoCastShadow: false,
+		forestPad: 2,
+		lightProbeStep: 6,
 		particlePoolSize: 640,
 		maxDriftSegments: 1024,
+		forestLodFrac: 0.72,
+		forestCullFrac: 0.95,
 		autoQuality: false,
 	},
 	medium: {
@@ -27,8 +41,15 @@ const PROFILES = {
 		maxDpr: 1.5,
 		shadowMapSize: 4096,
 		shadowsEnabled: true,
+		bloomEnabled: true,
+		antialias: true,
+		decoCastShadow: true,
+		forestPad: 3,
+		lightProbeStep: 4,
 		particlePoolSize: 1280,
 		maxDriftSegments: 4096,
+		forestLodFrac: 0.82,
+		forestCullFrac: 1.00,
 		autoQuality: false,
 	},
 	high: {
@@ -36,8 +57,15 @@ const PROFILES = {
 		maxDpr: 2,
 		shadowMapSize: 4096,
 		shadowsEnabled: true,
+		bloomEnabled: true,
+		antialias: true,
+		decoCastShadow: true,
+		forestPad: 3,
+		lightProbeStep: 4,
 		particlePoolSize: 1280,
 		maxDriftSegments: 4096,
+		forestLodFrac: 0.90,
+		forestCullFrac: 1.05,
 		autoQuality: false,
 	},
 	test: {
@@ -45,8 +73,16 @@ const PROFILES = {
 		maxDpr: 1,
 		shadowMapSize: 2048,
 		shadowsEnabled: true,
+		bloomEnabled: false,
+		antialias: false,
+		decoCastShadow: false,
+		forestPad: 2,
+		lightProbeStep: 6,
 		particlePoolSize: 640,
 		maxDriftSegments: 1024,
+		// Match medium forest LOD distances for determinism / acceptance.
+		forestLodFrac: 0.82,
+		forestCullFrac: 1.00,
 		autoQuality: false,
 	},
 };
@@ -100,6 +136,20 @@ export function resolveQualityProfile( runtime, devicePixelRatio = globalThis.de
 }
 
 /**
+ * Cap pixel ratio to 1× when the separate "Lower resolution" preference is on.
+ * @param {QualityProfile} profile
+ * @param {boolean} reduceResolution
+ * @returns {QualityProfile}
+ */
+export function applyReduceResolutionCap( profile, reduceResolution ) {
+	if ( ! reduceResolution ) return profile;
+	return {
+		...profile,
+		maxDpr: Math.min( profile.maxDpr, 1 ),
+	};
+}
+
+/**
  * @param {import('three').WebGLRenderer} renderer
  * @param {QualityProfile} profile
  * @param {number} [devicePixelRatio]
@@ -117,5 +167,11 @@ export function applyRendererQuality( renderer, profile, devicePixelRatio = glob
 export function applyShadowQuality( light, profile ) {
 	const size = profile.shadowMapSize;
 	light.castShadow = profile.shadowsEnabled;
-	light.shadow.mapSize.setScalar( size );
+	if ( light.shadow.mapSize.x !== size || light.shadow.mapSize.y !== size ) {
+		light.shadow.mapSize.setScalar( size );
+		if ( light.shadow.map ) {
+			light.shadow.map.dispose();
+			light.shadow.map = null;
+		}
+	}
 }

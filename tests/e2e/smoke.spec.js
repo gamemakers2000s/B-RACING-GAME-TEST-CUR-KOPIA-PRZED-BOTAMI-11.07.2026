@@ -55,6 +55,7 @@ test.describe( 'smoke', () => {
 		await page.getByTestId( 'settings-open' ).click();
 		await expect( page.getByTestId( 'settings-menu' ) ).toHaveClass( /is-open/ );
 
+		await page.getByTestId( 'settings-tab-hud' ).click();
 		const ghost = page.getByTestId( 'settings-ghost' );
 		await expect( ghost ).toBeChecked();
 		await ghost.click();
@@ -62,5 +63,40 @@ test.describe( 'smoke', () => {
 
 		const stored = await page.evaluate( () => localStorage.getItem( 'racing.test.settings.ghostEnabled' ) );
 		expect( stored ).toBe( '0' );
+	} );
+
+	test( 'lobby vehicle picker selects F1 player vehicle', async ( { page } ) => {
+		const game = new GamePage( page );
+		await game.open();
+
+		// Vehicle selection lives in the lobby now; settings keeps forest/graphics.
+		await page.evaluate( () => window.__GAME_DEBUG__.openLobby() );
+		await expect( page.getByTestId( 'lobby-vehicle-name' ) ).toHaveText( 'Trail Truck Yellow' );
+		// Wrap backwards: Trail Truck Yellow → Formula Blue.
+		await page.getByTestId( 'lobby-vehicle-prev' ).click();
+		await expect( page.getByTestId( 'lobby-vehicle-name' ) ).toHaveText( 'Formula Blue' );
+
+		const stored = await page.evaluate( () => localStorage.getItem( 'racing.test.settings.playerVehicle' ) );
+		expect( stored ).toBe( 'vehicle-f1-blue' );
+
+		await page.evaluate( () => window.__GAME_DEBUG__.closeLobby() );
+		await page.getByTestId( 'settings-open' ).click();
+		await expect( page.getByTestId( 'settings-menu' ) ).toHaveClass( /is-open/ );
+		await expect( page.getByTestId( 'settings-tab-graphics' ) ).toHaveClass( /is-active/ );
+
+		const forest = page.getByTestId( 'settings-forest-trees' );
+		await expect( forest ).toHaveValue( 'classic' );
+		await forest.selectOption( 'alt' );
+		await expect( forest ).toHaveValue( 'alt' );
+
+		const forestStored = await page.evaluate( () => localStorage.getItem( 'racing.test.settings.forestTrees' ) );
+		expect( forestStored ).toBe( 'alt' );
+
+		const quality = page.getByTestId( 'settings-graphics-quality' );
+		await expect( quality ).toHaveValue( 'auto' );
+		await quality.selectOption( 'low' );
+		await expect( quality ).toHaveValue( 'low' );
+		const qualityStored = await page.evaluate( () => localStorage.getItem( 'racing.test.settings.graphicsQuality' ) );
+		expect( qualityStored ).toBe( 'low' );
 	} );
 } );
